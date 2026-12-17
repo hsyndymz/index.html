@@ -4,33 +4,41 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Ev Ekranı" />
   <title>Akıllı Ev Ekranı</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --card: #111827;
-      --card-border: #1f2937;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #38bdf8;
-      --green: #10b981;
-      --red: #ef4444;
-      --amber: #f59e0b;
+      --bg: #fbf3f5;
+      --card: #fffdfd;
+      --card-border: #ead0d8;
+      --soft-surface: #fdf5f7;
+      --pink-header: #f5cfd9;
+      --pink-soft: #fae6ec;
+      --text: #3a242b;
+      --muted: #82646e;
+      --accent: #c55a7b;
+      --accent-dark: #a64162;
+      --green: #4e8b66;
+      --red: #c94a5a;
+      --amber: #c77c3c;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #e6bfcc; border-radius: 99px; }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      background: radial-gradient(circle at top left, #fff8fa, #f7e9ee);
       color: var(--text);
       height: 100dvh;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      padding: 14px;
+      padding: 12px;
       gap: 12px;
     }
 
@@ -40,14 +48,14 @@
       top: 18px;
       left: 50%;
       transform: translateX(-50%) translateY(-120%);
-      background: linear-gradient(135deg, #0284c7, #0f172a);
-      border: 1px solid var(--accent);
+      background: linear-gradient(135deg, #c55a7b, #8f3654);
+      border: 1px solid #f5cfd9;
       color: #fff;
       padding: 14px 24px;
       border-radius: 14px;
       font-size: 1.05rem;
       font-weight: 600;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 12px 30px rgba(143, 54, 84, 0.3);
       z-index: 1000;
       transition: transform 0.35s ease;
       cursor: pointer;
@@ -61,21 +69,22 @@
       background: var(--card);
       border: 1px solid var(--card-border);
       border-radius: 16px;
-      padding: 12px 20px;
+      padding: 10px 18px;
       flex-shrink: 0;
+      box-shadow: 0 4px 16px rgba(166, 65, 98, 0.06);
     }
 
     .clock-box { display: flex; align-items: baseline; gap: 14px; }
-    #clock { font-size: 2.2rem; font-weight: 700; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
-    #date { font-size: 1rem; color: var(--muted); }
+    #clock { font-size: 2rem; font-weight: 700; letter-spacing: 1px; font-variant-numeric: tabular-nums; color: var(--text); }
+    #date { font-size: 0.95rem; color: var(--muted); }
 
     .weather-box { display: flex; align-items: center; gap: 12px; }
-    #weather-temp { font-size: 1.8rem; font-weight: 700; color: var(--accent); }
-    #weather-desc { font-size: 0.9rem; color: var(--muted); text-align: right; }
+    #weather-temp { font-size: 1.75rem; font-weight: 700; color: var(--accent); }
+    #weather-desc { font-size: 0.88rem; color: var(--muted); text-align: right; }
 
     main {
       display: grid;
-      grid-template-columns: 1fr 1fr 1.2fr;
+      grid-template-columns: 0.82fr 1.9fr 1fr;
       gap: 12px;
       flex: 1;
       min-height: 0;
@@ -96,10 +105,11 @@
       display: flex;
       flex-direction: column;
       min-height: 0;
+      box-shadow: 0 4px 16px rgba(166, 65, 98, 0.06);
     }
 
     .card-title {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.8px;
@@ -114,8 +124,8 @@
 
     /* Ezan Vakitleri */
     .prayer-next {
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: var(--pink-soft);
+      border: 1px solid #e7bcc9;
       border-radius: 12px;
       padding: 10px 12px;
       display: flex;
@@ -123,81 +133,64 @@
       align-items: center;
       margin-bottom: 10px;
     }
-    .prayer-next strong { color: var(--accent); font-size: 1.05rem; }
-    #prayer-countdown { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .prayer-next strong { color: var(--accent-dark); font-size: 1.05rem; }
+    #prayer-countdown { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
 
     .prayer-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      gap: 7px;
     }
     .prayer-item {
-      background: #0f172a;
+      background: var(--soft-surface);
       border-radius: 10px;
-      padding: 8px;
+      padding: 7px;
       text-align: center;
-      border: 1px solid transparent;
+      border: 1px solid #f1dce3;
     }
-    .prayer-item.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
-    .prayer-item span { display: block; font-size: 0.75rem; color: var(--muted); }
-    .prayer-item strong { font-size: 1rem; margin-top: 2px; display: block; }
+    .prayer-item.active { border-color: var(--accent); background: var(--pink-soft); }
+    .prayer-item span { display: block; font-size: 0.72rem; color: var(--muted); }
+    .prayer-item strong { font-size: 0.96rem; margin-top: 2px; display: block; color: var(--text); }
 
     /* Çay Sayacı */
     .tea-display {
-      font-size: 2.6rem;
+      font-size: 2.5rem;
       font-weight: 700;
       text-align: center;
       font-variant-numeric: tabular-nums;
       color: var(--amber);
-      margin: 6px 0 12px;
+      margin: 4px 0 10px;
     }
     .btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
     button {
-      background: #1f2937;
+      background: #fdf3f6;
       color: var(--text);
-      border: 1px solid #374151;
+      border: 1px solid #e4c4ce;
       border-radius: 10px;
-      padding: 9px 14px;
-      font-size: 0.88rem;
+      padding: 8px 13px;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
     }
+    button:hover { background: var(--pink-soft); border-color: #d8a7b6; }
     button:active { transform: scale(0.96); }
-    button.primary { background: var(--accent); color: #0b1120; border: none; }
-    button.amber { background: var(--amber); color: #0b1120; border: none; }
-    button.danger { background: rgba(239, 68, 68, 0.18); color: var(--red); border-color: rgba(239, 68, 68, 0.4); }
+    button.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+    button.primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+    button.amber { background: var(--amber); color: #fff; border: 1px solid var(--amber); }
+    button.amber:hover { background: #b1692d; }
+    button.danger { background: #fce8eb; color: var(--red); border-color: #efb9c2; }
+    button.danger:hover { background: #f9d8de; }
 
     .icon-btn {
       padding: 4px 8px;
       font-size: 0.8rem;
       border-radius: 8px;
-      background: #0f172a;
+      background: var(--soft-surface);
+      border: 1px solid #e6cad3;
+      color: var(--text);
     }
-    .icon-btn.active { border-color: var(--accent); color: var(--accent); }
-
-    /* Listeler */
-    .scroll-list {
-      flex: 1;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding-right: 4px;
-    }
-    .list-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #0f172a;
-      padding: 10px 12px;
-      border-radius: 10px;
-      cursor: pointer;
-      border-left: 4px solid transparent;
-      user-select: none;
-    }
-    .list-item.done { opacity: 0.45; text-decoration: line-through; border-left-color: var(--green); }
-    .list-item.urgent { border-left-color: var(--red); background: rgba(239, 68, 68, 0.12); }
-    .list-item .del-btn { background: none; border: none; color: var(--muted); font-size: 1rem; padding: 2px 6px; }
+    .icon-btn.active { border-color: var(--accent); color: var(--accent-dark); background: var(--pink-soft); }
 
     .input-row {
       display: flex;
@@ -205,17 +198,296 @@
       margin-top: 8px;
       align-items: center;
     }
-    input[type="text"], input[type="password"], select {
-      flex: 1;
-      background: #0f172a;
-      border: 1px solid #374151;
+    input[type="text"], input[type="password"], input[type="month"], select, textarea {
+      background: #ffffff;
+      border: 1px solid #e5c6d0;
       color: var(--text);
       border-radius: 10px;
-      padding: 9px 11px;
-      font-size: 0.92rem;
+      padding: 8px 11px;
+      font-size: 0.9rem;
+      font-family: inherit;
       outline: none;
     }
-    input:focus, select:focus { border-color: var(--accent); }
+    .input-row input[type="text"], .field input[type="text"], .field input[type="password"], .field select {
+      flex: 1;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    /* Ev Bütçesi Defteri */
+    .budget-card {
+      flex: 1;
+      overflow-y: auto;
+      position: relative;
+      background: linear-gradient(180deg, #fffdfd 0%, #fff9fb 100%);
+      padding: 14px 16px 18px;
+      gap: 12px;
+    }
+
+    .budget-banner {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 8px 36px 10px;
+      border-bottom: 1px dashed #ebd0d9;
+    }
+    .floral-corner {
+      position: absolute;
+      top: 0;
+      width: 96px;
+      height: 68px;
+      pointer-events: none;
+      opacity: 0.9;
+    }
+    .floral-corner.left { left: 0; }
+    .floral-corner.right { right: 0; transform: scaleX(-1); }
+
+    .house-icon {
+      width: 34px;
+      height: 26px;
+      color: var(--accent-dark);
+      margin-bottom: 2px;
+    }
+    .budget-title {
+      font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", Georgia, serif;
+      font-size: 1.9rem;
+      line-height: 1.1;
+      color: #3a242b;
+      font-weight: 700;
+    }
+    .budget-ribbon {
+      margin-top: 4px;
+      background: var(--pink-header);
+      color: #4b2b36;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      padding: 3px 16px;
+      border-radius: 999px;
+      border: 1px solid #ebbcc9;
+    }
+
+    .budget-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--soft-surface);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .month-nav input[type="month"] {
+      padding: 5px 9px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .budget-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      padding: 5px 9px;
+      font-size: 0.76rem;
+      border-radius: 8px;
+    }
+
+    .budget-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    .budget-subcol {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .notebook-box {
+      background: #ffffff;
+      border: 1px solid #e7cbd4;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(197, 90, 123, 0.05);
+    }
+    .notebook-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      background: var(--soft-surface);
+      border-bottom: 1px solid #edd5dd;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .notebook-heading .title-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    table.ledger {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    table.ledger th {
+      background: var(--pink-header);
+      color: #4b2b36;
+      font-weight: 700;
+      text-align: left;
+      padding: 5px 8px;
+      border-bottom: 1px solid #e5becb;
+      font-size: 0.76rem;
+    }
+    table.ledger th.num, table.ledger td.num {
+      text-align: right;
+    }
+    table.ledger td {
+      padding: 4px 8px;
+      border-bottom: 1px solid #f3e3e8;
+      vertical-align: middle;
+    }
+    table.ledger tr:last-child td { border-bottom: none; }
+
+    table.ledger td.pink-label {
+      background: var(--pink-soft);
+      font-weight: 600;
+      width: 52%;
+      color: #4b2b36;
+      border-right: 1px solid #edd5dd;
+    }
+    table.ledger tr.footer-row td {
+      background: var(--pink-header);
+      font-weight: 700;
+      color: #4b2b36;
+      border-top: 1px solid #e5becb;
+    }
+
+    .cell-input {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 3px 5px;
+      font-size: 0.82rem;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+    }
+    .cell-input:hover { background: #fff7f9; }
+    .cell-input:focus { background: #fff; border-color: var(--accent); }
+    .cell-input.amount {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .row-del-btn {
+      background: none;
+      border: none;
+      color: #b48f9b;
+      padding: 2px 5px;
+      font-size: 0.85rem;
+      border-radius: 6px;
+      line-height: 1;
+    }
+    .row-del-btn:hover { background: #fce8eb; color: var(--red); }
+
+    .box-footer-bar {
+      display: flex;
+      justify-content: flex-end;
+      padding: 5px 8px;
+      background: #fff9fb;
+      border-top: 1px solid #f3e3e8;
+    }
+
+    .fixed-row {
+      display: grid;
+      grid-template-columns: auto 1fr 84px 22px;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-bottom: 1px solid #f3e3e8;
+      font-size: 0.82rem;
+    }
+    .fixed-row:last-child { border-bottom: none; }
+    .fixed-row.paid { background: #f2f8f4; }
+    .fixed-row.paid .fixed-label { text-decoration: line-through; color: var(--green); }
+    .fixed-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .fixed-unit {
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .check-list {
+      display: flex;
+      flex-direction: column;
+      padding: 6px 10px;
+      gap: 6px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.81rem;
+      cursor: pointer;
+      user-select: none;
+      padding: 2px 0;
+    }
+    .check-item input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .check-item.checked span {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    #budget-notes {
+      width: 100%;
+      border: none;
+      border-radius: 0;
+      padding: 8px 10px;
+      resize: vertical;
+      min-height: 88px;
+      font-size: 0.82rem;
+      line-height: 1.7;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent,
+        transparent 21px,
+        #f2dfe5 22px
+      );
+      background-attachment: local;
+    }
+
+    .val-pos { color: var(--green); font-weight: 700; }
+    .val-neg { color: var(--red); font-weight: 700; }
 
     /* AI Paneli & Sesli Sohbet */
     .ai-card { flex: 1; }
@@ -223,10 +495,11 @@
       font-size: 0.72rem;
       padding: 3px 8px;
       border-radius: 99px;
-      background: #1f2937;
+      background: var(--soft-surface);
+      border: 1px solid #ead0d8;
       color: var(--muted);
     }
-    .ai-status.ready { background: rgba(16, 185, 129, 0.2); color: var(--green); }
+    .ai-status.ready { background: #e8f4ec; border-color: #bfe0ca; color: var(--green); }
 
     #chat-box {
       flex: 1;
@@ -240,12 +513,12 @@
       max-width: 88%;
       padding: 9px 12px;
       border-radius: 12px;
-      font-size: 0.9rem;
+      font-size: 0.89rem;
       line-height: 1.45;
       white-space: pre-wrap;
     }
-    .msg.user { align-self: flex-end; background: var(--accent); color: #0b1120; font-weight: 500; }
-    .msg.bot { align-self: flex-start; background: #1f2937; color: var(--text); }
+    .msg.user { align-self: flex-end; background: var(--accent); color: #fff; font-weight: 500; }
+    .msg.bot { align-self: flex-start; background: var(--soft-surface); border: 1px solid #f0dbe2; color: var(--text); }
 
     .ai-tools {
       display: flex;
@@ -254,20 +527,21 @@
       flex-wrap: wrap;
     }
     .chip {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       padding: 5px 9px;
       border-radius: 8px;
-      background: #0f172a;
-      border: 1px solid #374151;
+      background: var(--soft-surface);
+      border: 1px solid #e8cad4;
       color: var(--muted);
       cursor: pointer;
     }
+    .chip:hover { background: var(--pink-soft); color: var(--accent-dark); border-color: #dda9ba; }
 
     #mic-btn {
-      background: #1f2937;
+      background: var(--soft-surface);
       border: 1px solid var(--accent);
-      color: var(--accent);
-      padding: 9px 12px;
+      color: var(--accent-dark);
+      padding: 8px 12px;
       font-size: 1rem;
       transition: all 0.2s;
     }
@@ -278,16 +552,17 @@
       animation: pulse 1.2s infinite;
     }
     @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
-      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+      0% { box-shadow: 0 0 0 0 rgba(201, 74, 90, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(201, 74, 90, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(201, 74, 90, 0); }
     }
 
     /* Ayarlar Modalı */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.75);
+      background: rgba(58, 36, 43, 0.45);
+      backdrop-filter: blur(3px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -305,15 +580,23 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      box-shadow: 0 16px 40px rgba(58, 36, 43, 0.18);
     }
-    .modal h3 { font-size: 1.05rem; color: var(--accent); }
+    .modal h3 { font-size: 1.05rem; color: var(--accent-dark); }
     .field { display: flex; flex-direction: column; gap: 5px; }
-    .field label { font-size: 0.8rem; color: var(--muted); }
+    .field label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
     .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
+    .checkbox-row input { accent-color: var(--accent); }
 
-    @media (max-width: 900px) {
+    @media (max-width: 1180px) {
       body { height: auto; overflow-y: auto; }
       main { grid-template-columns: 1fr; }
+      .budget-card { max-height: none; }
+    }
+    @media (max-width: 680px) {
+      .budget-grid { grid-template-columns: 1fr; }
+      .budget-banner { padding: 8px 12px; }
+      .floral-corner { width: 64px; height: 48px; opacity: 0.65; }
     }
   </style>
 </head>
@@ -371,29 +654,192 @@
       </section>
     </div>
 
-    <!-- SÜTUN 2: Alışveriş & Fatura Listeleri -->
+    <!-- SÜTUN 2: Aylık Ev Bütçesi Defteri -->
     <div class="col">
-      <section class="card" style="flex: 1;">
-        <div class="card-title">
-          <span>Alışveriş Listesi</span>
-          <span id="shop-count">0</span>
-        </div>
-        <div class="scroll-list" id="shop-list"></div>
-        <div class="input-row">
-          <input type="text" id="shop-input" placeholder="Eksik ekle (örn. Süt)..." />
-          <button class="primary" onclick="addListItem('shop')">Ekle</button>
-        </div>
-      </section>
+      <section class="card budget-card">
+        <div class="budget-banner">
+          <svg class="floral-corner left" viewBox="0 0 120 85" fill="none" aria-hidden="true">
+            <path d="M8 70 Q36 42 74 26" stroke="#859d7a" stroke-width="2" stroke-linecap="round"/>
+            <path d="M18 52 Q28 40 36 30" stroke="#859d7a" stroke-width="1.6" stroke-linecap="round"/>
+            <ellipse cx="48" cy="24" rx="10" ry="5" transform="rotate(-22 48 24)" fill="#b9caa9"/>
+            <ellipse cx="66" cy="36" rx="9" ry="4.5" transform="rotate(18 66 36)" fill="#a5ba96"/>
+            <ellipse cx="22" cy="60" rx="8" ry="4" transform="rotate(-40 22 60)" fill="#b9caa9"/>
+            <circle cx="28" cy="28" r="14" fill="#f3b6c6"/>
+            <circle cx="22" cy="22" r="8" fill="#f8d4df"/>
+            <circle cx="34" cy="24" r="7" fill="#eca2b6"/>
+            <circle cx="28" cy="28" r="4" fill="#e58ca5"/>
+            <circle cx="56" cy="18" r="9" fill="#f6c7d4"/>
+            <circle cx="56" cy="18" r="3" fill="#e089a3"/>
+          </svg>
+          <svg class="floral-corner right" viewBox="0 0 120 85" fill="none" aria-hidden="true">
+            <path d="M8 70 Q36 42 74 26" stroke="#859d7a" stroke-width="2" stroke-linecap="round"/>
+            <path d="M18 52 Q28 40 36 30" stroke="#859d7a" stroke-width="1.6" stroke-linecap="round"/>
+            <ellipse cx="48" cy="24" rx="10" ry="5" transform="rotate(-22 48 24)" fill="#b9caa9"/>
+            <ellipse cx="66" cy="36" rx="9" ry="4.5" transform="rotate(18 66 36)" fill="#a5ba96"/>
+            <ellipse cx="22" cy="60" rx="8" ry="4" transform="rotate(-40 22 60)" fill="#b9caa9"/>
+            <circle cx="28" cy="28" r="14" fill="#f3b6c6"/>
+            <circle cx="22" cy="22" r="8" fill="#f8d4df"/>
+            <circle cx="34" cy="24" r="7" fill="#eca2b6"/>
+            <circle cx="28" cy="28" r="4" fill="#e58ca5"/>
+            <circle cx="56" cy="18" r="9" fill="#f6c7d4"/>
+            <circle cx="56" cy="18" r="3" fill="#e089a3"/>
+          </svg>
 
-      <section class="card" style="flex: 1;">
-        <div class="card-title">
-          <span>Faturalar & Ödemeler</span>
-          <span id="bill-count">0</span>
+          <svg class="house-icon" viewBox="0 0 40 30" fill="none" aria-hidden="true">
+            <path d="M4 15L20 3L36 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9 13V26H31V13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20 22C20 22 15.5 19.2 15.5 16.3C15.5 14.9 16.6 13.9 17.9 13.9C18.8 13.9 19.6 14.4 20 15.1C20.4 14.4 21.2 13.9 22.1 13.9C23.4 13.9 24.5 14.9 24.5 16.3C24.5 19.2 20 22 20 22Z" fill="#f3b6c6" stroke="currentColor" stroke-width="1.2"/>
+          </svg>
+          <div class="budget-title">Ev Bütçesi</div>
+          <div class="budget-ribbon">Hesap Takibi Defteri</div>
         </div>
-        <div class="scroll-list" id="bill-list"></div>
-        <div class="input-row">
-          <input type="text" id="bill-input" placeholder="Fatura (örn. Elektrik - 15'i)..." />
-          <button class="primary" onclick="addListItem('bill')">Ekle</button>
+
+        <div class="budget-controls">
+          <div class="month-nav">
+            <button class="mini-btn" onclick="shiftBudgetMonth(-1)" title="Önceki Ay">◀</button>
+            <input type="month" id="budget-month" onchange="changeBudgetMonth(this.value)" aria-label="Ay ve Yıl" />
+            <button class="mini-btn" onclick="shiftBudgetMonth(1)" title="Sonraki Ay">▶</button>
+          </div>
+          <div class="budget-actions">
+            <button class="mini-btn" onclick="copyPreviousMonthFixed()" title="Önceki aydaki sabit gider tutarlarını bu aya aktar">Önceki Aydan Sabitleri Al</button>
+            <button class="mini-btn danger" onclick="resetCurrentMonth()">Ayı Temizle</button>
+          </div>
+        </div>
+
+        <div class="budget-grid">
+          <!-- SOL ALT SÜTUN -->
+          <div class="budget-subcol">
+            <!-- 1. Bu Ayki Gelir ve Gider Durumum -->
+            <div class="notebook-box">
+              <div class="notebook-heading">
+                <span class="title-left">📅 Bu Ayki Gelir ve Gider Durumum</span>
+              </div>
+              <table class="ledger">
+                <tbody>
+                  <tr>
+                    <td class="pink-label">Toplam Gelir</td>
+                    <td class="num" id="sum-income">0 TL</td>
+                  </tr>
+                  <tr>
+                    <td class="pink-label">Toplam Gider</td>
+                    <td class="num" id="sum-expense">0 TL</td>
+                  </tr>
+                  <tr>
+                    <td class="pink-label">Kalan</td>
+                    <td class="num val-pos" id="sum-remaining">0 TL</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- 2. Gelir Kaynaklarım -->
+            <div class="notebook-box">
+              <div class="notebook-heading">
+                <span class="title-left">💼 Gelir Kaynaklarım</span>
+              </div>
+              <table class="ledger">
+                <thead>
+                  <tr>
+                    <th>Gelir Türü</th>
+                    <th class="num" style="width: 112px;">Tutar (TL)</th>
+                    <th style="width: 26px;"></th>
+                  </tr>
+                </thead>
+                <tbody id="income-rows"></tbody>
+              </table>
+              <div class="box-footer-bar">
+                <button class="mini-btn" onclick="addIncomeRow()">+ Gelir Ekle</button>
+              </div>
+            </div>
+
+            <!-- 3. Gider Takibim -->
+            <div class="notebook-box">
+              <div class="notebook-heading">
+                <span class="title-left">🧾 Gider Takibim</span>
+              </div>
+              <table class="ledger">
+                <thead>
+                  <tr>
+                    <th>Kategori</th>
+                    <th class="num" style="width: 120px;">Tutar (TL)</th>
+                  </tr>
+                </thead>
+                <tbody id="variable-rows"></tbody>
+                <tfoot>
+                  <tr class="footer-row">
+                    <td>Toplam Gider</td>
+                    <td class="num" id="sum-var-expense">0 TL</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <!-- 4. Notlar -->
+            <div class="notebook-box">
+              <div class="notebook-heading">
+                <span class="title-left">📝 Notlar</span>
+              </div>
+              <textarea id="budget-notes" rows="4" placeholder="Bu ay için bütçe notlarınız..." oninput="updateBudgetNotes(this.value)"></textarea>
+            </div>
+          </div>
+
+          <!-- SAĞ ALT SÜTUN -->
+          <div class="budget-subcol">
+            <!-- 5. Aylık Sabit Giderlerim -->
+            <div class="notebook-box">
+              <div class="notebook-heading">
+                <span class="title-left">🏠 Aylık Sabit Giderlerim</span>
+                <span id="fixed-paid-count" style="font-size: 0.74rem; color: var(--muted);">0/7 ödendi</span>
+              </div>
+              <div id="fixed-rows"></div>
+              <table class="ledger">
+                <tfoot>
+                  <tr class="footer-row">
+                    <td>Sabit Gider Toplamı</td>
+                    <td class="num" id="sum-fixed-expense">0 TL</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <!-- 6. Bu Ayki Hedeflerim -->
+            <div class="notebook-box">
+              <div class="notebook-heading">
+                <span class="title-left">🎯 Bu Ayki Hedeflerim</span>
+              </div>
+              <div class="check-list" id="goal-checks"></div>
+            </div>
+
+            <!-- 7. Birikim Takibim -->
+            <div class="notebook-box">
+              <div class="notebook-heading">
+                <span class="title-left">🏡 Birikim Takibim</span>
+              </div>
+              <table class="ledger">
+                <thead>
+                  <tr>
+                    <th>Hedef</th>
+                    <th class="num" style="width: 72px;">Hedef Tutar</th>
+                    <th class="num" style="width: 72px;">Birikim</th>
+                    <th class="num" style="width: 76px;">Kalan</th>
+                    <th style="width: 24px;"></th>
+                  </tr>
+                </thead>
+                <tbody id="saving-rows"></tbody>
+              </table>
+              <div class="box-footer-bar">
+                <button class="mini-btn" onclick="addSavingRow()">+ Hedef Ekle</button>
+              </div>
+            </div>
+
+            <!-- 8. Bu Ayın Değerlendirmesi -->
+            <div class="notebook-box">
+              <div class="notebook-heading">
+                <span class="title-left">💖 Bu Ayın Değerlendirmesi</span>
+              </div>
+              <div class="check-list" id="review-checks"></div>
+            </div>
+          </div>
         </div>
       </section>
     </div>
@@ -411,7 +857,7 @@
         </div>
         <div class="ai-tools">
           <span class="chip" onclick="sendQuickPrompt('Akşama pratik 3 yemek önerisi ver.')">🍽️ Ne pişirsem?</span>
-          <span class="chip" onclick="sendQuickPrompt('Listeye ekmek ekle')">🛒 Ekmek ekle</span>
+          <span class="chip" onclick="sendQuickPrompt('Bu ayki bütçe durumum nasıl?')">💰 Bütçe özeti</span>
           <span class="chip" onclick="sendQuickPrompt('15 dk çay kur')">☕ 15 dk çay</span>
           <span class="chip" onclick="clearChat()">🗑️ Temizle</span>
         </div>
@@ -591,7 +1037,6 @@
 
       showPrayerToast(message);
       playPrayerChime();
-      // Melodiden hemen sonra sesli anons yap
       setTimeout(() => speakText(message, true), 950);
     }
 
@@ -640,7 +1085,6 @@
       const todayKey = now.toISOString().split('T')[0];
       const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-      // Vakit tam girdi mi kontrolü (aynı vakit için yalnızca 1 kez çalar)
       if (prayerAlertEnabled) {
         for (const item of PRAYER_LABELS) {
           const timeClean = prayerTimes[item.key].slice(0, 5);
@@ -753,57 +1197,479 @@
     }
 
     // ==========================================
-    // 5. ALIŞVERİŞ VE FATURA LİSTELERİ
+    // 5. AYLIK EV BÜTÇESİ - HESAP TAKİBİ DEFTERİ
     // ==========================================
-    const listsState = {
-      shop: JSON.parse(localStorage.getItem('ev_shop_list') || '[]'),
-      bill: JSON.parse(localStorage.getItem('ev_bill_list') || '[]')
-    };
+    const FIXED_EXPENSE_LABELS = [
+      'Kira / Kredi',
+      'Fatura (Elektrik)',
+      'Fatura (Su)',
+      'Fatura (Doğalgaz)',
+      'İnternet / Telefon',
+      'Aidat',
+      'Diğer'
+    ];
 
-    function saveAndRenderList(type) {
-      localStorage.setItem(`ev_${type}_list`, JSON.stringify(listsState[type]));
-      const container = document.getElementById(`${type}-list`);
-      document.getElementById(`${type}-count`).textContent = listsState[type].filter(i => !i.done).length;
+    const VARIABLE_CATEGORY_LABELS = [
+      'Market',
+      'Mutfak',
+      'Ulaşım',
+      'Sağlık',
+      'Kişisel Bakım',
+      'Giyim',
+      'Eğitim',
+      'Ev / Dekorasyon',
+      'Diğer'
+    ];
+
+    const MONTHLY_GOAL_LABELS = [
+      'Bütçeme Uygun Harcama Yapmak',
+      'Gereksiz Harcamalardan Kaçınmak',
+      'Birikim Yapmak',
+      'Hedefim İçin Kenara Para Ayırmak',
+      'Borçlarımı Azaltmak'
+    ];
+
+    const MONTHLY_REVIEW_LABELS = [
+      'Hedeflerime Ulaştım',
+      'Harcamalarımı Kontrol Ettim',
+      'Birikim Yaptım',
+      'Bir Sonraki Ay Daha Planlı Olacağım'
+    ];
+
+    const INCOME_PLACEHOLDERS = ['Maaş', 'Ek Gelir', 'Diğer'];
+
+    function getCurrentMonthKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    function createEmptyMonthData() {
+      return {
+        incomes: [
+          { name: '', amount: '' },
+          { name: '', amount: '' },
+          { name: '', amount: '' }
+        ],
+        fixed: FIXED_EXPENSE_LABELS.map(label => ({ label, paid: false, amount: '' })),
+        variable: VARIABLE_CATEGORY_LABELS.map(label => ({ label, amount: '' })),
+        goals: MONTHLY_GOAL_LABELS.map(() => false),
+        savings: [
+          { name: '', target: '', saved: '' },
+          { name: '', target: '', saved: '' },
+          { name: '', target: '', saved: '' }
+        ],
+        notes: '',
+        review: MONTHLY_REVIEW_LABELS.map(() => false)
+      };
+    }
+
+    function parseMoney(val) {
+      const normalized = String(val ?? '').replace(/\s+/g, '').replace(',', '.');
+      const num = parseFloat(normalized);
+      return Number.isFinite(num) && num > 0 ? num : 0;
+    }
+
+    function formatTL(num) {
+      return `${num.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} TL`;
+    }
+
+    function loadMonthBudget(monthKey) {
+      const base = createEmptyMonthData();
+      try {
+        const raw = localStorage.getItem(`ev_budget_${monthKey}`);
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+
+        if (Array.isArray(parsed.incomes) && parsed.incomes.length > 0) {
+          base.incomes = parsed.incomes.map(item => ({
+            name: String(item?.name ?? ''),
+            amount: String(item?.amount ?? '')
+          }));
+        }
+        if (Array.isArray(parsed.fixed)) {
+          base.fixed = FIXED_EXPENSE_LABELS.map((label, idx) => ({
+            label,
+            paid: Boolean(parsed.fixed[idx]?.paid),
+            amount: String(parsed.fixed[idx]?.amount ?? '')
+          }));
+        }
+        if (Array.isArray(parsed.variable)) {
+          base.variable = VARIABLE_CATEGORY_LABELS.map((label, idx) => ({
+            label,
+            amount: String(parsed.variable[idx]?.amount ?? '')
+          }));
+        }
+        if (Array.isArray(parsed.goals)) {
+          base.goals = MONTHLY_GOAL_LABELS.map((_, idx) => Boolean(parsed.goals[idx]));
+        }
+        if (Array.isArray(parsed.savings) && parsed.savings.length > 0) {
+          base.savings = parsed.savings.map(item => ({
+            name: String(item?.name ?? ''),
+            target: String(item?.target ?? ''),
+            saved: String(item?.saved ?? '')
+          }));
+        }
+        if (typeof parsed.notes === 'string') {
+          base.notes = parsed.notes;
+        }
+        if (Array.isArray(parsed.review)) {
+          base.review = MONTHLY_REVIEW_LABELS.map((_, idx) => Boolean(parsed.review[idx]));
+        }
+      } catch {}
+      return base;
+    }
+
+    let currentBudgetMonth = getCurrentMonthKey();
+    let budgetState = loadMonthBudget(currentBudgetMonth);
+
+    function saveBudgetState() {
+      localStorage.setItem(`ev_budget_${currentBudgetMonth}`, JSON.stringify(budgetState));
+    }
+
+    function computeBudgetTotals() {
+      const totalIncome = budgetState.incomes.reduce((acc, item) => acc + parseMoney(item.amount), 0);
+      const fixedTotal = budgetState.fixed.reduce((acc, item) => acc + parseMoney(item.amount), 0);
+      const fixedPaidCount = budgetState.fixed.filter(item => item.paid).length;
+      const variableTotal = budgetState.variable.reduce((acc, item) => acc + parseMoney(item.amount), 0);
+      const totalExpense = fixedTotal + variableTotal;
+      const remaining = totalIncome - totalExpense;
+      return { totalIncome, fixedTotal, fixedPaidCount, variableTotal, totalExpense, remaining };
+    }
+
+    function recalcBudgetTotals() {
+      const totals = computeBudgetTotals();
+      document.getElementById('sum-income').textContent = formatTL(totals.totalIncome);
+      document.getElementById('sum-expense').textContent = formatTL(totals.totalExpense);
+
+      const remEl = document.getElementById('sum-remaining');
+      remEl.textContent = formatTL(totals.remaining);
+      remEl.classList.toggle('val-pos', totals.remaining >= 0);
+      remEl.classList.toggle('val-neg', totals.remaining < 0);
+
+      document.getElementById('sum-var-expense').textContent = formatTL(totals.variableTotal);
+      document.getElementById('sum-fixed-expense').textContent = formatTL(totals.fixedTotal);
+      document.getElementById('fixed-paid-count').textContent = `${totals.fixedPaidCount}/${budgetState.fixed.length} ödendi`;
+
+      const savingRemCells = document.querySelectorAll('.saving-rem-cell');
+      budgetState.savings.forEach((row, idx) => {
+        if (savingRemCells[idx]) {
+          const rem = Math.max(0, parseMoney(row.target) - parseMoney(row.saved));
+          savingRemCells[idx].textContent = formatTL(rem);
+        }
+      });
+    }
+
+    function getBudgetSummaryText() {
+      const t = computeBudgetTotals();
+      const [y, m] = currentBudgetMonth.split('-');
+      return `${m}/${y} dönemi bütçe özeti: Toplam gelir ${formatTL(t.totalIncome)}, sabit giderler ${formatTL(t.fixedTotal)} (${t.fixedPaidCount}/${budgetState.fixed.length} ödendi), kategori harcamaları ${formatTL(t.variableTotal)}, toplam gider ${formatTL(t.totalExpense)}, kalan tutar ${formatTL(t.remaining)}.`;
+    }
+
+    function renderIncomeRows() {
+      const tbody = document.getElementById('income-rows');
+      tbody.innerHTML = '';
+      budgetState.incomes.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+
+        const nameTd = document.createElement('td');
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'cell-input';
+        nameInput.placeholder = INCOME_PLACEHOLDERS[idx] || 'Gelir kaynağı';
+        nameInput.value = row.name;
+        nameInput.oninput = (e) => {
+          budgetState.incomes[idx].name = e.target.value;
+          saveBudgetState();
+        };
+        nameTd.appendChild(nameInput);
+
+        const amtTd = document.createElement('td');
+        const amtInput = document.createElement('input');
+        amtInput.type = 'text';
+        amtInput.inputMode = 'decimal';
+        amtInput.className = 'cell-input amount';
+        amtInput.placeholder = '0';
+        amtInput.value = row.amount;
+        amtInput.oninput = (e) => {
+          budgetState.incomes[idx].amount = e.target.value;
+          saveBudgetState();
+          recalcBudgetTotals();
+        };
+        amtTd.appendChild(amtInput);
+
+        const delTd = document.createElement('td');
+        if (budgetState.incomes.length > 1) {
+          const delBtn = document.createElement('button');
+          delBtn.className = 'row-del-btn';
+          delBtn.textContent = '×';
+          delBtn.title = 'Satırı sil';
+          delBtn.onclick = () => {
+            budgetState.incomes.splice(idx, 1);
+            saveBudgetState();
+            renderIncomeRows();
+            recalcBudgetTotals();
+          };
+          delTd.appendChild(delBtn);
+        }
+
+        tr.appendChild(nameTd);
+        tr.appendChild(amtTd);
+        tr.appendChild(delTd);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addIncomeRow() {
+      budgetState.incomes.push({ name: '', amount: '' });
+      saveBudgetState();
+      renderIncomeRows();
+    }
+
+    function renderVariableRows() {
+      const tbody = document.getElementById('variable-rows');
+      tbody.innerHTML = '';
+      budgetState.variable.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+
+        const labelTd = document.createElement('td');
+        labelTd.textContent = row.label;
+
+        const amtTd = document.createElement('td');
+        const amtInput = document.createElement('input');
+        amtInput.type = 'text';
+        amtInput.inputMode = 'decimal';
+        amtInput.className = 'cell-input amount';
+        amtInput.placeholder = '0';
+        amtInput.value = row.amount;
+        amtInput.oninput = (e) => {
+          budgetState.variable[idx].amount = e.target.value;
+          saveBudgetState();
+          recalcBudgetTotals();
+        };
+        amtTd.appendChild(amtInput);
+
+        tr.appendChild(labelTd);
+        tr.appendChild(amtTd);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderFixedRows() {
+      const container = document.getElementById('fixed-rows');
       container.innerHTML = '';
+      budgetState.fixed.forEach((row, idx) => {
+        const div = document.createElement('div');
+        div.className = `fixed-row ${row.paid ? 'paid' : ''}`;
 
-      listsState[type].forEach((item, index) => {
-        const row = document.createElement('div');
-        row.className = `list-item ${item.done ? 'done' : ''} ${item.urgent ? 'urgent' : ''}`;
-        row.onclick = () => {
-          listsState[type][index].done = !listsState[type][index].done;
-          saveAndRenderList(type);
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = row.paid;
+        cb.onchange = (e) => {
+          budgetState.fixed[idx].paid = e.target.checked;
+          div.classList.toggle('paid', e.target.checked);
+          saveBudgetState();
+          recalcBudgetTotals();
         };
-        const textSpan = document.createElement('span');
-        textSpan.textContent = item.text;
-        const delBtn = document.createElement('button');
-        delBtn.className = 'del-btn';
-        delBtn.textContent = '✕';
-        delBtn.onclick = (e) => {
-          e.stopPropagation();
-          listsState[type].splice(index, 1);
-          saveAndRenderList(type);
+
+        const lbl = document.createElement('span');
+        lbl.className = 'fixed-label';
+        lbl.textContent = row.label;
+
+        const amtInput = document.createElement('input');
+        amtInput.type = 'text';
+        amtInput.inputMode = 'decimal';
+        amtInput.className = 'cell-input amount';
+        amtInput.placeholder = '0';
+        amtInput.value = row.amount;
+        amtInput.oninput = (e) => {
+          budgetState.fixed[idx].amount = e.target.value;
+          saveBudgetState();
+          recalcBudgetTotals();
         };
-        row.appendChild(textSpan);
-        row.appendChild(delBtn);
-        container.appendChild(row);
+
+        const unit = document.createElement('span');
+        unit.className = 'fixed-unit';
+        unit.textContent = 'TL';
+
+        div.appendChild(cb);
+        div.appendChild(lbl);
+        div.appendChild(amtInput);
+        div.appendChild(unit);
+        container.appendChild(div);
       });
     }
 
-    function addListItem(type, customText = null) {
-      const input = document.getElementById(`${type}-input`);
-      const text = (customText ?? input.value).trim();
-      if (!text) return;
-      listsState[type].unshift({ text, done: false, urgent: type === 'bill' });
-      if (!customText) input.value = '';
-      saveAndRenderList(type);
+    function renderChecklist(containerId, labels, stateArray, onToggle) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      labels.forEach((text, idx) => {
+        const label = document.createElement('label');
+        label.className = `check-item ${stateArray[idx] ? 'checked' : ''}`;
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = Boolean(stateArray[idx]);
+        cb.onchange = (e) => {
+          onToggle(idx, e.target.checked);
+          label.classList.toggle('checked', e.target.checked);
+          saveBudgetState();
+        };
+
+        const span = document.createElement('span');
+        span.textContent = text;
+
+        label.appendChild(cb);
+        label.appendChild(span);
+        container.appendChild(label);
+      });
     }
 
-    ['shop', 'bill'].forEach(type => {
-      document.getElementById(`${type}-input`).addEventListener('keypress', e => {
-        if (e.key === 'Enter') addListItem(type);
+    function renderSavingRows() {
+      const tbody = document.getElementById('saving-rows');
+      tbody.innerHTML = '';
+      budgetState.savings.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+
+        const nameTd = document.createElement('td');
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'cell-input';
+        nameInput.placeholder = 'Birikim hedefi';
+        nameInput.value = row.name;
+        nameInput.oninput = (e) => {
+          budgetState.savings[idx].name = e.target.value;
+          saveBudgetState();
+        };
+        nameTd.appendChild(nameInput);
+
+        const targetTd = document.createElement('td');
+        const targetInput = document.createElement('input');
+        targetInput.type = 'text';
+        targetInput.inputMode = 'decimal';
+        targetInput.className = 'cell-input amount';
+        targetInput.placeholder = '0';
+        targetInput.value = row.target;
+        targetInput.oninput = (e) => {
+          budgetState.savings[idx].target = e.target.value;
+          saveBudgetState();
+          recalcBudgetTotals();
+        };
+        targetTd.appendChild(targetInput);
+
+        const savedTd = document.createElement('td');
+        const savedInput = document.createElement('input');
+        savedInput.type = 'text';
+        savedInput.inputMode = 'decimal';
+        savedInput.className = 'cell-input amount';
+        savedInput.placeholder = '0';
+        savedInput.value = row.saved;
+        savedInput.oninput = (e) => {
+          budgetState.savings[idx].saved = e.target.value;
+          saveBudgetState();
+          recalcBudgetTotals();
+        };
+        savedTd.appendChild(savedInput);
+
+        const remTd = document.createElement('td');
+        remTd.className = 'num saving-rem-cell';
+        remTd.textContent = formatTL(Math.max(0, parseMoney(row.target) - parseMoney(row.saved)));
+
+        const delTd = document.createElement('td');
+        if (budgetState.savings.length > 1) {
+          const delBtn = document.createElement('button');
+          delBtn.className = 'row-del-btn';
+          delBtn.textContent = '×';
+          delBtn.title = 'Hedefi sil';
+          delBtn.onclick = () => {
+            budgetState.savings.splice(idx, 1);
+            saveBudgetState();
+            renderSavingRows();
+            recalcBudgetTotals();
+          };
+          delTd.appendChild(delBtn);
+        }
+
+        tr.appendChild(nameTd);
+        tr.appendChild(targetTd);
+        tr.appendChild(savedTd);
+        tr.appendChild(remTd);
+        tr.appendChild(delTd);
+        tbody.appendChild(tr);
       });
-      saveAndRenderList(type);
-    });
+    }
+
+    function addSavingRow() {
+      budgetState.savings.push({ name: '', target: '', saved: '' });
+      saveBudgetState();
+      renderSavingRows();
+    }
+
+    function updateBudgetNotes(val) {
+      budgetState.notes = val;
+      saveBudgetState();
+    }
+
+    function renderBudgetPlanner() {
+      document.getElementById('budget-month').value = currentBudgetMonth;
+      renderIncomeRows();
+      renderVariableRows();
+      renderFixedRows();
+      renderChecklist('goal-checks', MONTHLY_GOAL_LABELS, budgetState.goals, (idx, val) => {
+        budgetState.goals[idx] = val;
+      });
+      renderSavingRows();
+      renderChecklist('review-checks', MONTHLY_REVIEW_LABELS, budgetState.review, (idx, val) => {
+        budgetState.review[idx] = val;
+      });
+      document.getElementById('budget-notes').value = budgetState.notes;
+      recalcBudgetTotals();
+    }
+
+    function changeBudgetMonth(newMonthKey) {
+      if (!/^\d{4}-\d{2}$/.test(newMonthKey || '')) return;
+      currentBudgetMonth = newMonthKey;
+      budgetState = loadMonthBudget(currentBudgetMonth);
+      renderBudgetPlanner();
+    }
+
+    function getAdjacentMonthKey(monthKey, delta) {
+      const [y, m] = monthKey.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function shiftBudgetMonth(delta) {
+      changeBudgetMonth(getAdjacentMonthKey(currentBudgetMonth, delta));
+    }
+
+    function copyPreviousMonthFixed() {
+      const prevKey = getAdjacentMonthKey(currentBudgetMonth, -1);
+      const prevRaw = localStorage.getItem(`ev_budget_${prevKey}`);
+      if (!prevRaw) {
+        alert('Önceki aya ait kayıtlı veri bulunamadı.');
+        return;
+      }
+      const prevData = loadMonthBudget(prevKey);
+      budgetState.fixed = FIXED_EXPENSE_LABELS.map((label, idx) => ({
+        label,
+        paid: false,
+        amount: prevData.fixed[idx]?.amount || ''
+      }));
+      saveBudgetState();
+      renderFixedRows();
+      recalcBudgetTotals();
+    }
+
+    function resetCurrentMonth() {
+      if (!confirm(`${currentBudgetMonth} dönemine ait tüm bütçe verileri temizlensin mi?`)) return;
+      budgetState = createEmptyMonthData();
+      saveBudgetState();
+      renderBudgetPlanner();
+    }
+
+    renderBudgetPlanner();
 
     // ==========================================
     // 6. AYARLAR & NVIDIA NIM + SESLİ SOHBET
@@ -876,7 +1742,6 @@
       closeSettings();
     }
 
-    // Sesli Okuma (TTS) - force=true ise ezan/çay gibi sistem uyarılarını her durumda okur
     function speakText(text, force = false) {
       if ((!aiConfig.tts && !force) || !('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
@@ -961,15 +1826,8 @@
 
     function tryLocalCommand(text) {
       const lower = text.toLocaleLowerCase('tr-TR');
-      const shopMatch = text.match(/(?:listeye|alışverişe)\s+(.+?)\s+ekle/i);
-      if (shopMatch) {
-        addListItem('shop', shopMatch[1]);
-        return `${shopMatch[1]} alışveriş listesine eklendi.`;
-      }
-      const billMatch = text.match(/faturaya\s+(.+?)\s+ekle/i);
-      if (billMatch) {
-        addListItem('bill', billMatch[1]);
-        return `${billMatch[1]} faturalar listesine eklendi.`;
+      if (lower.includes('bütçe') || lower.includes('kalan para') || lower.includes('gelir gider')) {
+        return getBudgetSummaryText();
       }
       const teaMatch = lower.match(/(\d+)\s*(?:dk|dakika).*çay|çay.*(\d+)/);
       if (teaMatch) {
@@ -1022,7 +1880,7 @@
             messages: [
               {
                 role: 'system',
-                content: `Sen Diyarbakır'daki bir evin akıllı ekran asistanısın. Kısa, doğal ve Türkçe konuş. Sesli okunacağın için madde işaretleri ve uzun listeler kullanma. Güncel hava: ${currentWeatherText}. ${nextPrayerSummary}`
+                content: `Sen Diyarbakır'daki bir evin akıllı ekran asistanısın. Kısa, doğal ve Türkçe konuş. Sesli okunacağın için madde işaretleri ve uzun listeler kullanma. Güncel hava: ${currentWeatherText}. ${nextPrayerSummary} ${getBudgetSummaryText()}`
               },
               ...chatHistory
             ],
