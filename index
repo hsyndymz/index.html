@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ev Ekranı" />
+  <title>Akıllı Ev Ekranı</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      gap: 12px;
+    }
+
+    /* Ezan Bildirim Toast Bandı */
+    #prayer-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120%);
+      background: linear-gradient(135deg, #0284c7, #0f172a);
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 14px 24px;
+      border-radius: 14px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      z-index: 1000;
+      transition: transform 0.35s ease;
+      cursor: pointer;
+    }
+    #prayer-toast.show { transform: translateX(-50%) translateY(0); }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 12px 20px;
+      flex-shrink: 0;
+    }
+
+    .clock-box { display: flex; align-items: baseline; gap: 14px; }
+    #clock { font-size: 2.2rem; font-weight: 700; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+    #date { font-size: 1rem; color: var(--muted); }
+
+    .weather-box { display: flex; align-items: center; gap: 12px; }
+    #weather-temp { font-size: 1.8rem; font-weight: 700; color: var(--accent); }
+    #weather-desc { font-size: 0.9rem; color: var(--muted); text-align: right; }
+
+    main {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.2fr;
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .title-actions { display: flex; align-items: center; gap: 6px; }
+
+    /* Ezan Vakitleri */
+    .prayer-next {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .prayer-next strong { color: var(--accent); font-size: 1.05rem; }
+    #prayer-countdown { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .prayer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .prayer-item {
+      background: #0f172a;
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+      border: 1px solid transparent;
+    }
+    .prayer-item.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .prayer-item span { display: block; font-size: 0.75rem; color: var(--muted); }
+    .prayer-item strong { font-size: 1rem; margin-top: 2px; display: block; }
+
+    /* Çay Sayacı */
+    .tea-display {
+      font-size: 2.6rem;
+      font-weight: 700;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      color: var(--amber);
+      margin: 6px 0 12px;
+    }
+    .btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    button {
+      background: #1f2937;
+      color: var(--text);
+      border: 1px solid #374151;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.96); }
+    button.primary { background: var(--accent); color: #0b1120; border: none; }
+    button.amber { background: var(--amber); color: #0b1120; border: none; }
+    button.danger { background: rgba(239, 68, 68, 0.18); color: var(--red); border-color: rgba(239, 68, 68, 0.4); }
+
+    .icon-btn {
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      background: #0f172a;
+    }
+    .icon-btn.active { border-color: var(--accent); color: var(--accent); }
+
+    /* Listeler */
+    .scroll-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      border-left: 4px solid transparent;
+      user-select: none;
+    }
+    .list-item.done { opacity: 0.45; text-decoration: line-through; border-left-color: var(--green); }
+    .list-item.urgent { border-left-color: var(--red); background: rgba(239, 68, 68, 0.12); }
+    .list-item .del-btn { background: none; border: none; color: var(--muted); font-size: 1rem; padding: 2px 6px; }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      align-items: center;
+    }
+    input[type="text"], input[type="password"], select {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid #374151;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    /* AI Paneli & Sesli Sohbet */
+    .ai-card { flex: 1; }
+    .ai-status {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: #1f2937;
+      color: var(--muted);
+    }
+    .ai-status.ready { background: rgba(16, 185, 129, 0.2); color: var(--green); }
+
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 6px 2px;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    .msg.user { align-self: flex-end; background: var(--accent); color: #0b1120; font-weight: 500; }
+    .msg.bot { align-self: flex-start; background: #1f2937; color: var(--text); }
+
+    .ai-tools {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      font-size: 0.76rem;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid #374151;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    #mic-btn {
+      background: #1f2937;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 9px 12px;
+      font-size: 1rem;
+      transition: all 0.2s;
+    }
+    #mic-btn.listening {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    /* Ayarlar Modalı */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal h3 { font-size: 1.05rem; color: var(--accent); }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.8rem; color: var(--muted); }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
+
+    @media (max-width: 900px) {
+      body { height: auto; overflow-y: auto; }
+      main { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="prayer-toast" onclick="hidePrayerToast()">🕌 Ezan Vakti</div>
+
+  <header>
+    <div class="clock-box">
+      <div id="clock">00:00:00</div>
+      <div id="date">Yükleniyor...</div>
+    </div>
+    <div class="weather-box">
+      <div id="weather-desc">Diyarbakır<br>Yükleniyor...</div>
+      <div id="weather-temp">--°</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- SÜTUN 1: Ezan & Çay -->
+    <div class="col">
+      <section class="card">
+        <div class="card-title">
+          <span>Diyarbakır Ezan Vakitleri</span>
+          <div class="title-actions">
+            <button class="icon-btn active" id="ezan-alert-btn" onclick="togglePrayerAlert()" title="Ezan Sesli Bildirimi">🔔</button>
+            <button class="icon-btn" onclick="testPrayerNotification()" title="Ezan Bildirimini Test Et">▶ Test</button>
+          </div>
+        </div>
+        <div class="prayer-next">
+          <div>
+            <span style="font-size: 0.75rem; color: var(--muted); display: block;">Sıradaki Vakit</span>
+            <strong id="next-prayer-name">Yükleniyor...</strong>
+          </div>
+          <div id="prayer-countdown">--:--:--</div>
+        </div>
+        <div class="prayer-grid" id="prayer-grid"></div>
+      </section>
+
+      <section class="card" style="flex: 1; justify-content: space-between;">
+        <div class="card-title">
+          <span>Çay Demleme Sayacı</span>
+          <span style="color: var(--amber);">☕</span>
+        </div>
+        <div class="tea-display" id="tea-display">15:00</div>
+        <div class="btn-row" style="margin-bottom: 8px;">
+          <button onclick="setTeaTimer(10)">10 dk</button>
+          <button onclick="setTeaTimer(15)">15 dk</button>
+          <button onclick="setTeaTimer(20)">20 dk</button>
+        </div>
+        <div class="btn-row">
+          <button class="amber" id="tea-start-btn" onclick="toggleTeaTimer()">Başlat</button>
+          <button class="danger" onclick="resetTeaTimer()">Sıfırla</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- SÜTUN 2: Alışveriş & Fatura Listeleri -->
+    <div class="col">
+      <section class="card" style="flex: 1;">
+        <div class="card-title">
+          <span>Alışveriş Listesi</span>
+          <span id="shop-count">0</span>
+        </div>
+        <div class="scroll-list" id="shop-list"></div>
+        <div class="input-row">
+          <input type="text" id="shop-input" placeholder="Eksik ekle (örn. Süt)..." />
+          <button class="primary" onclick="addListItem('shop')">Ekle</button>
+        </div>
+      </section>
+
+      <section class="card" style="flex: 1;">
+        <div class="card-title">
+          <span>Faturalar & Ödemeler</span>
+          <span id="bill-count">0</span>
+        </div>
+        <div class="scroll-list" id="bill-list"></div>
+        <div class="input-row">
+          <input type="text" id="bill-input" placeholder="Fatura (örn. Elektrik - 15'i)..." />
+          <button class="primary" onclick="addListItem('bill')">Ekle</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- SÜTUN 3: NVIDIA NIM & Sesli Asistan -->
+    <div class="col">
+      <section class="card ai-card">
+        <div class="card-title">
+          <span>Ev Asistanı (NVIDIA AI)</span>
+          <div class="title-actions">
+            <span class="ai-status" id="ai-status">Anahtar Gerekli</span>
+            <button class="icon-btn" onclick="stopSpeaking()" title="Konuşmayı Sustur">🔇</button>
+            <button class="icon-btn" onclick="openSettings()" title="API Ayarları">⚙️</button>
+          </div>
+        </div>
+        <div class="ai-tools">
+          <span class="chip" onclick="sendQuickPrompt('Akşama pratik 3 yemek önerisi ver.')">🍽️ Ne pişirsem?</span>
+          <span class="chip" onclick="sendQuickPrompt('Listeye ekmek ekle')">🛒 Ekmek ekle</span>
+          <span class="chip" onclick="sendQuickPrompt('15 dk çay kur')">☕ 15 dk çay</span>
+          <span class="chip" onclick="clearChat()">🗑️ Temizle</span>
+        </div>
+        <div id="chat-box">
+          <div class="msg bot">Merhaba! Sağ üstteki ⚙️ butonundan NVIDIA API anahtarını girip 🎤 mikrofonla sesli sohbet edebilirsin.</div>
+        </div>
+        <div class="input-row">
+          <button id="mic-btn" onclick="toggleVoiceChat()" title="Sesli Konuş">🎤</button>
+          <input type="text" id="ai-input" placeholder="Yaz veya mikrofona bas..." />
+          <button class="primary" onclick="sendAiMessage(false)">Gönder</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Ayarlar Modalı -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <h3>NVIDIA NIM & Ses Ayarları</h3>
+      <div class="field">
+        <label>NVIDIA API Key (nvapi-...)</label>
+        <input type="password" id="cfg-apikey" placeholder="nvapi-xxxxxxxxxxxx" />
+      </div>
+      <div class="field">
+        <label>Model Seçimi (Ücretsiz Katman)</label>
+        <select id="cfg-model">
+          <option value="meta/llama-3.3-70b-instruct">Llama 3.3 70B Instruct (Önerilen)</option>
+          <option value="qwen/qwen2.5-72b-instruct">Qwen 2.5 72B Instruct (Türkçe Güçlü)</option>
+          <option value="meta/llama-3.1-8b-instruct">Llama 3.1 8B Instruct (Çok Hızlı)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>CORS Proxy URL (İsteğe Bağlı - Safari engellerse)</label>
+        <input type="text" id="cfg-proxy" placeholder="Boş bırakılabilir (örn: https://proxy.senindomain.workers.dev)" />
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="cfg-tts" checked />
+        <span>Asistan yanıtlarını sesli oku (Türkçe)</span>
+      </label>
+      <div class="btn-row" style="justify-content: flex-end; margin-top: 6px;">
+        <button onclick="closeSettings()">İptal</button>
+        <button class="primary" onclick="saveSettings()">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 0. IPAD SAFARI SES KİLİDİ AÇICI
+    // ==========================================
+    let sharedAudioCtx = null;
+    function unlockAudio() {
+      if (!sharedAudioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume();
+      }
+    }
+    document.body.addEventListener('touchstart', unlockAudio, { once: true });
+    document.body.addEventListener('click', unlockAudio, { once: true });
+
+    // ==========================================
+    // 1. SAAT VE TARİH
+    // ==========================================
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString('tr-TR', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+      document.getElementById('date').textContent = now.toLocaleDateString('tr-TR', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // ==========================================
+    // 2. HAVA DURUMU (Open-Meteo - Diyarbakır)
+    // ==========================================
+    let currentWeatherText = 'Bilinmiyor';
+    const WEATHER_CODES = {
+      0: 'Açık', 1: 'Az Bulutlu', 2: 'Parçalı Bulutlu', 3: 'Kapalı',
+      45: 'Sisli', 48: 'Kırağılı Sis', 51: 'Hafif Çiseleme', 61: 'Yağmurlu',
+      63: 'Orta Yağmur', 65: 'Şiddetli Yağmur', 71: 'Kar Yağışlı', 95: 'Fırtınalı'
+    };
+
+    async function fetchWeather() {
+      try {
+        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.9144&longitude=40.2306&current_weather=true');
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const temp = Math.round(data.current_weather.temperature);
+        const desc = WEATHER_CODES[data.current_weather.weathercode] || 'Değişken';
+        currentWeatherText = `${temp} derece ve ${desc}`;
+        document.getElementById('weather-temp').textContent = `${temp}°`;
+        document.getElementById('weather-desc').innerHTML = `Diyarbakır<br>${desc}`;
+      } catch {
+        document.getElementById('weather-desc').innerHTML = 'Diyarbakır<br>Bağlantı Yok';
+      }
+    }
+    fetchWeather();
+    setInterval(fetchWeather, 30 * 60 * 1000);
+
+    // ==========================================
+    // 3. EZAN VAKİTLERİ & SESLİ BİLDİRİM
+    // ==========================================
+    let prayerTimes = null;
+    let nextPrayerSummary = 'Ezan vakitleri henüz yüklenmedi.';
+    let prayerAlertEnabled = localStorage.getItem('ezan_alert_enabled') !== 'false';
+    let lastAnnouncedPrayerKey = null;
+    let toastTimeout = null;
+
+    const PRAYER_LABELS = [
+      { key: 'Fajr', name: 'İmsak' }, { key: 'Sunrise', name: 'Güneş' },
+      { key: 'Dhuhr', name: 'Öğle' }, { key: 'Asr', name: 'İkindi' },
+      { key: 'Maghrib', name: 'Akşam' }, { key: 'Isha', name: 'Yatsı' }
+    ];
+
+    function updatePrayerAlertButton() {
+      const btn = document.getElementById('ezan-alert-btn');
+      btn.textContent = prayerAlertEnabled ? '🔔' : '🔕';
+      btn.classList.toggle('active', prayerAlertEnabled);
+    }
+    updatePrayerAlertButton();
+
+    function togglePrayerAlert() {
+      unlockAudio();
+      prayerAlertEnabled = !prayerAlertEnabled;
+      localStorage.setItem('ezan_alert_enabled', prayerAlertEnabled);
+      updatePrayerAlertButton();
+    }
+
+    // Yumuşak 3 notalı ezan bildirim melodisi (Web Audio API)
+    function playPrayerChime() {
+      try {
+        unlockAudio();
+        const notes = [523.25, 659.25, 783.99]; // Do - Mi - Sol
+        notes.forEach((freq, i) => {
+          const osc = sharedAudioCtx.createOscillator();
+          const gain = sharedAudioCtx.createGain();
+          const startTime = sharedAudioCtx.currentTime + i * 0.28;
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, startTime);
+          gain.gain.setValueAtTime(0.001, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.25, startTime + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.65);
+
+          osc.connect(gain);
+          gain.connect(sharedAudioCtx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + 0.7);
+        });
+      } catch {}
+    }
+
+    function showPrayerToast(message) {
+      const toast = document.getElementById('prayer-toast');
+      toast.textContent = `🕌 ${message}`;
+      toast.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(hidePrayerToast, 15000);
+    }
+
+    function hidePrayerToast() {
+      document.getElementById('prayer-toast').classList.remove('show');
+    }
+
+    function triggerPrayerNotification(prayerName) {
+      const message = prayerName === 'Güneş'
+        ? 'Diyarbakır için Güneş doğuş vakti girdi.'
+        : `Diyarbakır için ${prayerName} ezanı vakti girdi.`;
+
+      showPrayerToast(message);
+      playPrayerChime();
+      // Melodiden hemen sonra sesli anons yap
+      setTimeout(() => speakText(message, true), 950);
+    }
+
+    function testPrayerNotification() {
+      unlockAudio();
+      triggerPrayerNotification('Akşam');
+    }
+
+    async function fetchPrayerTimes() {
+      const todayKey = new Date().toISOString().split('T')[0];
+      const cached = localStorage.getItem(`prayer_${todayKey}`);
+      if (cached) {
+        prayerTimes = JSON.parse(cached);
+        renderPrayerTimes();
+        return;
+      }
+      try {
+        const res = await fetch('https://api.aladhan.com/v1/timingsByCity?city=Diyarbakir&country=Turkey&method=13');
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        prayerTimes = data.data.timings;
+        localStorage.setItem(`prayer_${todayKey}`, JSON.stringify(prayerTimes));
+        renderPrayerTimes();
+      } catch {
+        document.getElementById('next-prayer-name').textContent = 'Veri Alınamadı';
+      }
+    }
+
+    function renderPrayerTimes() {
+      if (!prayerTimes) return;
+      const grid = document.getElementById('prayer-grid');
+      grid.innerHTML = '';
+      PRAYER_LABELS.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'prayer-item';
+        div.id = `prayer-${item.key}`;
+        div.innerHTML = `<span>${item.name}</span><strong>${prayerTimes[item.key]}</strong>`;
+        grid.appendChild(div);
+      });
+      updatePrayerCountdown();
+    }
+
+    function updatePrayerCountdown() {
+      if (!prayerTimes) return;
+      const now = new Date();
+      const todayKey = now.toISOString().split('T')[0];
+      const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      // Vakit tam girdi mi kontrolü (aynı vakit için yalnızca 1 kez çalar)
+      if (prayerAlertEnabled) {
+        for (const item of PRAYER_LABELS) {
+          const timeClean = prayerTimes[item.key].slice(0, 5);
+          const triggerId = `${todayKey}_${item.key}`;
+          if (currentHHMM === timeClean && lastAnnouncedPrayerKey !== triggerId) {
+            lastAnnouncedPrayerKey = triggerId;
+            triggerPrayerNotification(item.name);
+            break;
+          }
+        }
+      }
+
+      let nextPrayer = null;
+      let nextTimeDate = null;
+
+      document.querySelectorAll('.prayer-item').forEach(el => el.classList.remove('active'));
+
+      for (const item of PRAYER_LABELS) {
+        const [hours, minutes] = prayerTimes[item.key].split(':').map(Number);
+        const pDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, 0);
+        if (pDate > now) { nextPrayer = item; nextTimeDate = pDate; break; }
+      }
+      if (!nextPrayer) {
+        nextPrayer = PRAYER_LABELS[0];
+        const [hours, minutes] = prayerTimes[nextPrayer.key].split(':').map(Number);
+        nextTimeDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, hours, minutes, 0);
+      }
+
+      document.getElementById(`prayer-${nextPrayer.key}`)?.classList.add('active');
+      const diffSec = Math.max(0, Math.floor((nextTimeDate - now) / 1000));
+      const h = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+      const s = String(diffSec % 60).padStart(2, '0');
+
+      nextPrayerSummary = `${nextPrayer.name} vaktine ${Number(h)} saat ${Number(m)} dakika kaldı.`;
+      document.getElementById('next-prayer-name').textContent = nextPrayer.name;
+      document.getElementById('prayer-countdown').textContent = `${h}:${m}:${s}`;
+    }
+    fetchPrayerTimes();
+    setInterval(updatePrayerCountdown, 1000);
+
+    // ==========================================
+    // 4. ÇAY DEMLEME SAYACI
+    // ==========================================
+    let teaDefaultSeconds = 15 * 60;
+    let teaRemaining = teaDefaultSeconds;
+    let teaInterval = null;
+
+    function updateTeaDisplay() {
+      const m = String(Math.floor(teaRemaining / 60)).padStart(2, '0');
+      const s = String(teaRemaining % 60).padStart(2, '0');
+      document.getElementById('tea-display').textContent = `${m}:${s}`;
+    }
+
+    function setTeaTimer(minutes, autoStart = false) {
+      unlockAudio();
+      clearInterval(teaInterval);
+      teaInterval = null;
+      teaDefaultSeconds = minutes * 60;
+      teaRemaining = teaDefaultSeconds;
+      document.getElementById('tea-start-btn').textContent = 'Başlat';
+      updateTeaDisplay();
+      if (autoStart) toggleTeaTimer();
+    }
+
+    function toggleTeaTimer() {
+      unlockAudio();
+      const btn = document.getElementById('tea-start-btn');
+      if (teaInterval) {
+        clearInterval(teaInterval);
+        teaInterval = null;
+        btn.textContent = 'Devam Et';
+      } else {
+        if (teaRemaining <= 0) teaRemaining = teaDefaultSeconds;
+        btn.textContent = 'Duraklat';
+        teaInterval = setInterval(() => {
+          teaRemaining--;
+          updateTeaDisplay();
+          if (teaRemaining <= 0) {
+            clearInterval(teaInterval);
+            teaInterval = null;
+            btn.textContent = 'Başlat';
+            playBeep();
+            speakText('Çay demlendi, afiyet olsun!', true);
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTeaTimer() {
+      clearInterval(teaInterval);
+      teaInterval = null;
+      teaRemaining = teaDefaultSeconds;
+      document.getElementById('tea-start-btn').textContent = 'Başlat';
+      updateTeaDisplay();
+    }
+
+    function playBeep() {
+      try {
+        unlockAudio();
+        const osc = sharedAudioCtx.createOscillator();
+        const gain = sharedAudioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, sharedAudioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(sharedAudioCtx.destination);
+        osc.start();
+        osc.stop(sharedAudioCtx.currentTime + 0.6);
+      } catch {}
+    }
+
+    // ==========================================
+    // 5. ALIŞVERİŞ VE FATURA LİSTELERİ
+    // ==========================================
+    const listsState = {
+      shop: JSON.parse(localStorage.getItem('ev_shop_list') || '[]'),
+      bill: JSON.parse(localStorage.getItem('ev_bill_list') || '[]')
+    };
+
+    function saveAndRenderList(type) {
+      localStorage.setItem(`ev_${type}_list`, JSON.stringify(listsState[type]));
+      const container = document.getElementById(`${type}-list`);
+      document.getElementById(`${type}-count`).textContent = listsState[type].filter(i => !i.done).length;
+      container.innerHTML = '';
+
+      listsState[type].forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = `list-item ${item.done ? 'done' : ''} ${item.urgent ? 'urgent' : ''}`;
+        row.onclick = () => {
+          listsState[type][index].done = !listsState[type][index].done;
+          saveAndRenderList(type);
+        };
+        const textSpan = document.createElement('span');
+        textSpan.textContent = item.text;
+        const delBtn = document.createElement('button');
+        delBtn.className = 'del-btn';
+        delBtn.textContent = '✕';
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          listsState[type].splice(index, 1);
+          saveAndRenderList(type);
+        };
+        row.appendChild(textSpan);
+        row.appendChild(delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    function addListItem(type, customText = null) {
+      const input = document.getElementById(`${type}-input`);
+      const text = (customText ?? input.value).trim();
+      if (!text) return;
+      listsState[type].unshift({ text, done: false, urgent: type === 'bill' });
+      if (!customText) input.value = '';
+      saveAndRenderList(type);
+    }
+
+    ['shop', 'bill'].forEach(type => {
+      document.getElementById(`${type}-input`).addEventListener('keypress', e => {
+        if (e.key === 'Enter') addListItem(type);
+      });
+      saveAndRenderList(type);
+    });
+
+    // ==========================================
+    // 6. AYARLAR & NVIDIA NIM + SESLİ SOHBET
+    // ==========================================
+    const aiConfig = {
+      apiKey: localStorage.getItem('nv_api_key') || '',
+      model: localStorage.getItem('nv_model') || 'meta/llama-3.3-70b-instruct',
+      proxy: localStorage.getItem('nv_proxy') || '',
+      tts: localStorage.getItem('nv_tts') !== 'false'
+    };
+
+    function updateAiStatus() {
+      const el = document.getElementById('ai-status');
+      if (aiConfig.apiKey) {
+        el.textContent = 'NVIDIA Hazır';
+        el.classList.add('ready');
+      } else {
+        el.textContent = 'Anahtar Gerekli';
+        el.classList.remove('ready');
+      }
+    }
+    updateAiStatus();
+
+    function openSettings() {
+      document.getElementById('cfg-apikey').value = aiConfig.apiKey;
+      document.getElementById('cfg-model').value = aiConfig.model;
+      document.getElementById('cfg-proxy').value = aiConfig.proxy;
+      document.getElementById('cfg-tts').checked = aiConfig.tts;
+      document.getElementById('settings-modal').classList.add('open');
+    }
+
+    function closeSettings() {
+      document.getElementById('settings-modal').classList.remove('open');
+    }
+
+    function saveSettings() {
+      aiConfig.apiKey = document.getElementById('cfg-apikey').value.trim();
+      aiConfig.model = document.getElementById('cfg-model').value;
+      aiConfig.proxy = document.getElementById('cfg-proxy').value.trim().replace(/\/$/, '');
+      aiConfig.tts = document.getElementById('cfg-tts').checked;
+
+      localStorage.setItem('nv_api_key', aiConfig.apiKey);
+      localStorage.setItem('nv_model', aiConfig.model);
+      localStorage.setItem('nv_proxy', aiConfig.proxy);
+      localStorage.setItem('nv_tts', aiConfig.tts);
+
+      updateAiStatus();
+      closeSettings();
+    }
+
+    // Sesli Okuma (TTS) - force=true ise ezan/çay gibi sistem uyarılarını her durumda okur
+    function speakText(text, force = false) {
+      if ((!aiConfig.tts && !force) || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const clean = text.replace(/[*#_`]/g, '');
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = 'tr-TR';
+      utter.rate = 1.02;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function stopSpeaking() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    // Sesli Dinleme (STT - Tek Tuşla)
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'tr-TR';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isListening = true;
+        document.getElementById('mic-btn').classList.add('listening');
+        document.getElementById('ai-input').placeholder = 'Dinliyorum...';
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        document.getElementById('mic-btn').classList.remove('listening');
+        document.getElementById('ai-input').placeholder = 'Yaz veya mikrofona bas...';
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById('ai-input').value = transcript;
+        sendAiMessage(true);
+      };
+
+      recognition.onerror = (e) => {
+        appendMessage(`Mikrofon hatası: ${e.error}. (iPad'de mikrofon için HTTPS gerekir.)`, 'bot');
+      };
+    }
+
+    function toggleVoiceChat() {
+      unlockAudio();
+      stopSpeaking();
+      if (!recognition) {
+        appendMessage('Bu tarayıcı sesli komutu desteklemiyor.', 'bot');
+        return;
+      }
+      if (isListening) recognition.stop();
+      else recognition.start();
+    }
+
+    let chatHistory = [];
+
+    function appendMessage(text, sender) {
+      const box = document.getElementById('chat-box');
+      const div = document.createElement('div');
+      div.className = `msg ${sender}`;
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    function clearChat() {
+      chatHistory = [];
+      stopSpeaking();
+      document.getElementById('chat-box').innerHTML = '';
+    }
+
+    function sendQuickPrompt(prompt) {
+      document.getElementById('ai-input').value = prompt;
+      sendAiMessage(false);
+    }
+
+    function tryLocalCommand(text) {
+      const lower = text.toLocaleLowerCase('tr-TR');
+      const shopMatch = text.match(/(?:listeye|alışverişe)\s+(.+?)\s+ekle/i);
+      if (shopMatch) {
+        addListItem('shop', shopMatch[1]);
+        return `${shopMatch[1]} alışveriş listesine eklendi.`;
+      }
+      const billMatch = text.match(/faturaya\s+(.+?)\s+ekle/i);
+      if (billMatch) {
+        addListItem('bill', billMatch[1]);
+        return `${billMatch[1]} faturalar listesine eklendi.`;
+      }
+      const teaMatch = lower.match(/(\d+)\s*(?:dk|dakika).*çay|çay.*(\d+)/);
+      if (teaMatch) {
+        const mins = parseInt(teaMatch[1] || teaMatch[2], 10);
+        if (mins > 0 && mins <= 60) {
+          setTeaTimer(mins, true);
+          return `Çay sayacı ${mins} dakikaya kuruldu ve başlatıldı.`;
+        }
+      }
+      if (lower.includes('ezan') || lower.includes('vakit')) return nextPrayerSummary;
+      if (lower.includes('hava')) return `Diyarbakır'da hava şu an ${currentWeatherText}.`;
+      return null;
+    }
+
+    async function sendAiMessage(fromVoice = false) {
+      const input = document.getElementById('ai-input');
+      const prompt = input.value.trim();
+      if (!prompt) return;
+
+      appendMessage(prompt, 'user');
+      input.value = '';
+
+      const localReply = tryLocalCommand(prompt);
+      if (localReply) {
+        appendMessage(localReply, 'bot');
+        if (fromVoice || aiConfig.tts) speakText(localReply);
+        return;
+      }
+
+      if (!aiConfig.apiKey) {
+        appendMessage('NVIDIA API anahtarı girilmemiş. Sağ üstteki ⚙️ simgesine tıklayıp anahtarını ekleyebilirsin.', 'bot');
+        return;
+      }
+
+      const botBubble = appendMessage('Düşünüyor...', 'bot');
+      chatHistory.push({ role: 'user', content: prompt });
+      if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
+
+      const endpoint = aiConfig.proxy
+        ? `${aiConfig.proxy}/v1/chat/completions`
+        : 'https://integrate.api.nvidia.com/v1/chat/completions';
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${aiConfig.apiKey}`
+          },
+          body: JSON.stringify({
+            model: aiConfig.model,
+            messages: [
+              {
+                role: 'system',
+                content: `Sen Diyarbakır'daki bir evin akıllı ekran asistanısın. Kısa, doğal ve Türkçe konuş. Sesli okunacağın için madde işaretleri ve uzun listeler kullanma. Güncel hava: ${currentWeatherText}. ${nextPrayerSummary}`
+              },
+              ...chatHistory
+            ],
+            temperature: 0.6,
+            max_tokens: 300
+          })
+        });
+
+        if (!response.ok) {
+          const errText = await response.text();
+          throw new Error(`HTTP ${response.status}: ${errText.slice(0, 120)}`);
+        }
+
+        const data = await response.json();
+        const reply = data.choices?.[0]?.message?.content?.trim() || 'Yanıt alınamadı.';
+        chatHistory.push({ role: 'assistant', content: reply });
+        botBubble.textContent = reply;
+        if (fromVoice || aiConfig.tts) speakText(reply);
+      } catch (err) {
+        botBubble.textContent = `Bağlantı hatası: ${err.message}\n\nNot: Tarayıcı CORS engeline takıldıysan Ayarlar'a basit bir Cloudflare Worker proxy adresi eklemen gerekir.`;
+      }
+    }
+
+    document.getElementById('ai-input').addEventListener('keypress', e => {
+      if (e.key === 'Enter') sendAiMessage(false);
+    });
+  </script>
+</body>
+</html>
