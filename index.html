@@ -702,9 +702,13 @@
           </div>
           <div class="budget-actions">
             <button class="mini-btn" onclick="copyPreviousMonthFixed()" title="Önceki aydaki sabit gider tutarlarını bu aya aktar">Önceki Aydan Sabitleri Al</button>
+            <button class="mini-btn" onclick="exportBudgetBackup()" title="Tüm ayların bütçesini JSON dosyası olarak indir">⬇️ Yedekle</button>
+            <button class="mini-btn" onclick="triggerBudgetImport()" title="JSON yedek dosyasından bütçeyi geri yükle">⬆️ Geri Yükle</button>
+            <input type="file" id="budget-import-file" accept=".json,application/json" style="display: none;" onchange="importBudgetBackup(event)" />
             <button class="mini-btn danger" onclick="resetCurrentMonth()">Ayı Temizle</button>
           </div>
         </div>
+        <div id="budget-status" style="display: none; font-size: 0.78rem; padding: 6px 10px; border-radius: 9px; font-weight: 600;"></div>
 
         <div class="budget-grid">
           <!-- SOL ALT SÜTUN -->
@@ -1275,50 +1279,56 @@
       return `${num.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} TL`;
     }
 
-    function loadMonthBudget(monthKey) {
+    function sanitizeMonthData(parsed) {
       const base = createEmptyMonthData();
+      if (!parsed || typeof parsed !== 'object') return base;
+
+      if (Array.isArray(parsed.incomes) && parsed.incomes.length > 0) {
+        base.incomes = parsed.incomes.map(item => ({
+          name: String(item?.name ?? ''),
+          amount: String(item?.amount ?? '')
+        }));
+      }
+      if (Array.isArray(parsed.fixed)) {
+        base.fixed = FIXED_EXPENSE_LABELS.map((label, idx) => ({
+          label,
+          paid: Boolean(parsed.fixed[idx]?.paid),
+          amount: String(parsed.fixed[idx]?.amount ?? '')
+        }));
+      }
+      if (Array.isArray(parsed.variable)) {
+        base.variable = VARIABLE_CATEGORY_LABELS.map((label, idx) => ({
+          label,
+          amount: String(parsed.variable[idx]?.amount ?? '')
+        }));
+      }
+      if (Array.isArray(parsed.goals)) {
+        base.goals = MONTHLY_GOAL_LABELS.map((_, idx) => Boolean(parsed.goals[idx]));
+      }
+      if (Array.isArray(parsed.savings) && parsed.savings.length > 0) {
+        base.savings = parsed.savings.map(item => ({
+          name: String(item?.name ?? ''),
+          target: String(item?.target ?? ''),
+          saved: String(item?.saved ?? '')
+        }));
+      }
+      if (typeof parsed.notes === 'string') {
+        base.notes = parsed.notes;
+      }
+      if (Array.isArray(parsed.review)) {
+        base.review = MONTHLY_REVIEW_LABELS.map((_, idx) => Boolean(parsed.review[idx]));
+      }
+      return base;
+    }
+
+    function loadMonthBudget(monthKey) {
       try {
         const raw = localStorage.getItem(`ev_budget_${monthKey}`);
-        if (!raw) return base;
-        const parsed = JSON.parse(raw);
-
-        if (Array.isArray(parsed.incomes) && parsed.incomes.length > 0) {
-          base.incomes = parsed.incomes.map(item => ({
-            name: String(item?.name ?? ''),
-            amount: String(item?.amount ?? '')
-          }));
-        }
-        if (Array.isArray(parsed.fixed)) {
-          base.fixed = FIXED_EXPENSE_LABELS.map((label, idx) => ({
-            label,
-            paid: Boolean(parsed.fixed[idx]?.paid),
-            amount: String(parsed.fixed[idx]?.amount ?? '')
-          }));
-        }
-        if (Array.isArray(parsed.variable)) {
-          base.variable = VARIABLE_CATEGORY_LABELS.map((label, idx) => ({
-            label,
-            amount: String(parsed.variable[idx]?.amount ?? '')
-          }));
-        }
-        if (Array.isArray(parsed.goals)) {
-          base.goals = MONTHLY_GOAL_LABELS.map((_, idx) => Boolean(parsed.goals[idx]));
-        }
-        if (Array.isArray(parsed.savings) && parsed.savings.length > 0) {
-          base.savings = parsed.savings.map(item => ({
-            name: String(item?.name ?? ''),
-            target: String(item?.target ?? ''),
-            saved: String(item?.saved ?? '')
-          }));
-        }
-        if (typeof parsed.notes === 'string') {
-          base.notes = parsed.notes;
-        }
-        if (Array.isArray(parsed.review)) {
-          base.review = MONTHLY_REVIEW_LABELS.map((_, idx) => Boolean(parsed.review[idx]));
-        }
-      } catch {}
-      return base;
+        if (!raw) return createEmptyMonthData();
+        return sanitizeMonthData(JSON.parse(raw));
+      } catch {
+        return createEmptyMonthData();
+      }
     }
 
     let currentBudgetMonth = getCurrentMonthKey();
@@ -1667,6 +1677,120 @@
       budgetState = createEmptyMonthData();
       saveBudgetState();
       renderBudgetPlanner();
+    }
+
+    let budgetStatusTimer = null;
+    function showBudgetStatus(message, isError = false) {
+      const el = document.getElementById('budget-status');
+      if (!el) return;
+      el.textContent = message;
+      el.style.display = 'block';
+      el.style.background = isError ? '#fce8eb' : '#e8f4ec';
+      el.style.color = isError ? '#c94a5a' : '#346949';
+      el.style.border = isError ? '1px solid #efb9c2' : '1px solid #bfe0ca';
+      clearTimeout(budgetStatusTimer);
+      budgetStatusTimer = setTimeout(() => {
+        el.style.display = 'none';
+      }, 5000);
+    }
+
+    function exportBudgetBackup() {
+      saveBudgetState();
+      const monthKeys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        const match = key && key.match(/^ev_budget_(\d{4}-\d{2})$/);
+        if (match) monthKeys.push(match[1]);
+      }
+      monthKeys.sort();
+
+      const months = {};
+      monthKeys.forEach(mk => {
+        months[mk] = loadMonthBudget(mk);
+      });
+
+      const payload = {
+        app: 'ev-butcesi',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        currentMonth: currentBudgetMonth,
+        months
+      };
+
+      const today = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ev-butcesi-yedek-${today}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      showBudgetStatus(`Yedek indirildi (${monthKeys.length} ay).`);
+    }
+
+    function triggerBudgetImport() {
+      document.getElementById('budget-import-file').click();
+    }
+
+    function importBudgetBackup(event) {
+      const input = event.target;
+      const file = input.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          let monthsMap = null;
+
+          if (parsed && typeof parsed === 'object' && parsed.months && typeof parsed.months === 'object' && !Array.isArray(parsed.months)) {
+            monthsMap = parsed.months;
+          } else if (parsed && typeof parsed === 'object' && (parsed.incomes || parsed.fixed || parsed.variable)) {
+            monthsMap = { [currentBudgetMonth]: parsed };
+          }
+
+          const validKeys = monthsMap
+            ? Object.keys(monthsMap).filter(k => /^\d{4}-\d{2}$/.test(k) && monthsMap[k] && typeof monthsMap[k] === 'object').sort()
+            : [];
+
+          if (validKeys.length === 0) {
+            showBudgetStatus('Geçersiz yedek dosyası.', true);
+            input.value = '';
+            return;
+          }
+
+          if (!confirm(`${validKeys.length} aylık bütçe yedeği geri yüklensin mi? Aynı aylardaki mevcut kayıtların üzerine yazılır.`)) {
+            input.value = '';
+            return;
+          }
+
+          validKeys.forEach(key => {
+            localStorage.setItem(`ev_budget_${key}`, JSON.stringify(sanitizeMonthData(monthsMap[key])));
+          });
+
+          if (typeof parsed.currentMonth === 'string' && validKeys.includes(parsed.currentMonth)) {
+            currentBudgetMonth = parsed.currentMonth;
+          } else {
+            currentBudgetMonth = validKeys[validKeys.length - 1];
+          }
+
+          budgetState = loadMonthBudget(currentBudgetMonth);
+          renderBudgetPlanner();
+          input.value = '';
+          showBudgetStatus(`${validKeys.length} aylık bütçe başarıyla geri yüklendi.`);
+        } catch {
+          showBudgetStatus('Geçersiz yedek dosyası.', true);
+          input.value = '';
+        }
+      };
+      reader.onerror = () => {
+        showBudgetStatus('Dosya okunamadı.', true);
+        input.value = '';
+      };
+      reader.readAsText(file, 'utf-8');
     }
 
     renderBudgetPlanner();
