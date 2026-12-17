@@ -438,14 +438,16 @@
       <div class="field">
         <label>Model Seçimi (Ücretsiz Katman)</label>
         <select id="cfg-model">
-          <option value="meta/llama-3.3-70b-instruct">Llama 3.3 70B Instruct (Önerilen)</option>
-          <option value="qwen/qwen2.5-72b-instruct">Qwen 2.5 72B Instruct (Türkçe Güçlü)</option>
-          <option value="meta/llama-3.1-8b-instruct">Llama 3.1 8B Instruct (Çok Hızlı)</option>
+          <option value="qwen/qwen4-35b-a3b">Qwen 4 35B A3B (Önerilen - Türkçe Güçlü)</option>
+          <option value="google/gemma-3-12b-it">Google Gemma 3 12B Instruct (Dengeli)</option>
+          <option value="nvidia/nemotron-3.5-lightning-30b-a3b">NVIDIA Nemotron 3.5 Lightning 30B (Hızlı)</option>
+          <option value="google/gemma-3-4b-it">Google Gemma 3 4B Instruct (Çok Hızlı)</option>
+          <option value="z-ai/glm-5.3-flash">GLM 5.3 Flash (Hızlı)</option>
         </select>
       </div>
       <div class="field">
-        <label>CORS Proxy URL (İsteğe Bağlı - Safari engellerse)</label>
-        <input type="text" id="cfg-proxy" placeholder="Boş bırakılabilir (örn: https://proxy.senindomain.workers.dev)" />
+        <label>CORS Proxy URL (Varsayılan Worker Aktif)</label>
+        <input type="text" id="cfg-proxy" placeholder="https://anasayfa2121.hsyndymz21.workers.dev" />
       </div>
       <label class="checkbox-row">
         <input type="checkbox" id="cfg-tts" checked />
@@ -806,10 +808,31 @@
     // ==========================================
     // 6. AYARLAR & NVIDIA NIM + SESLİ SOHBET
     // ==========================================
+    const DEFAULT_PROXY = 'https://anasayfa2121.hsyndymz21.workers.dev';
+    const DEFAULT_MODEL = 'qwen/qwen4-35b-a3b';
+    const VALID_MODELS = [
+      'qwen/qwen4-35b-a3b',
+      'google/gemma-3-12b-it',
+      'nvidia/nemotron-3.5-lightning-30b-a3b',
+      'google/gemma-3-4b-it',
+      'z-ai/glm-5.3-flash'
+    ];
+
+    function normalizeProxyUrl(raw) {
+      const cleaned = (raw || '').trim().replace(/\/+$/, '').replace(/\/v1(\/chat\/completions)?$/i, '');
+      return cleaned || DEFAULT_PROXY;
+    }
+
+    const savedModel = localStorage.getItem('nv_model');
+    const resolvedModel = VALID_MODELS.includes(savedModel) ? savedModel : DEFAULT_MODEL;
+    if (savedModel && savedModel !== resolvedModel) {
+      localStorage.setItem('nv_model', resolvedModel);
+    }
+
     const aiConfig = {
       apiKey: localStorage.getItem('nv_api_key') || '',
-      model: localStorage.getItem('nv_model') || 'meta/llama-3.3-70b-instruct',
-      proxy: localStorage.getItem('nv_proxy') || '',
+      model: resolvedModel,
+      proxy: normalizeProxyUrl(localStorage.getItem('nv_proxy')),
       tts: localStorage.getItem('nv_tts') !== 'false'
     };
 
@@ -838,9 +861,10 @@
     }
 
     function saveSettings() {
+      const chosenModel = document.getElementById('cfg-model').value;
       aiConfig.apiKey = document.getElementById('cfg-apikey').value.trim();
-      aiConfig.model = document.getElementById('cfg-model').value;
-      aiConfig.proxy = document.getElementById('cfg-proxy').value.trim().replace(/\/$/, '');
+      aiConfig.model = VALID_MODELS.includes(chosenModel) ? chosenModel : DEFAULT_MODEL;
+      aiConfig.proxy = normalizeProxyUrl(document.getElementById('cfg-proxy').value);
       aiConfig.tts = document.getElementById('cfg-tts').checked;
 
       localStorage.setItem('nv_api_key', aiConfig.apiKey);
@@ -984,9 +1008,7 @@
       chatHistory.push({ role: 'user', content: prompt });
       if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
 
-      const endpoint = aiConfig.proxy
-        ? `${aiConfig.proxy}/v1/chat/completions`
-        : 'https://integrate.api.nvidia.com/v1/chat/completions';
+      const endpoint = `${normalizeProxyUrl(aiConfig.proxy)}/v1/chat/completions`;
 
       try {
         const response = await fetch(endpoint, {
@@ -1011,16 +1033,26 @@
 
         if (!response.ok) {
           const errText = await response.text();
-          throw new Error(`HTTP ${response.status}: ${errText.slice(0, 120)}`);
+          const apiErr = new Error(`HTTP ${response.status}: ${errText.slice(0, 180)}`);
+          apiErr.isHttpError = true;
+          apiErr.status = response.status;
+          throw apiErr;
         }
 
         const data = await response.json();
-        const reply = data.choices?.[0]?.message?.content?.trim() || 'Yanıt alınamadı.';
+        const rawReply = data.choices?.[0]?.message?.content || '';
+        const reply = rawReply.replace(/<think>[\s\S]*?<\/think>/gi, '').trim() || 'Yanıt alınamadı.';
         chatHistory.push({ role: 'assistant', content: reply });
         botBubble.textContent = reply;
         if (fromVoice || aiConfig.tts) speakText(reply);
       } catch (err) {
-        botBubble.textContent = `Bağlantı hatası: ${err.message}\n\nNot: Tarayıcı CORS engeline takıldıysan Ayarlar'a basit bir Cloudflare Worker proxy adresi eklemen gerekir.`;
+        if (err.isHttpError && (err.status === 401 || err.status === 403)) {
+          botBubble.textContent = `API Yetkilendirme Hatası (${err.status}): NVIDIA API anahtarınız geçersiz veya süresi dolmuş olabilir. Ayarlar'dan kontrol edin.`;
+        } else if (err.isHttpError) {
+          botBubble.textContent = `NVIDIA API Hatası: ${err.message}`;
+        } else {
+          botBubble.textContent = `Bağlantı hatası: ${err.message}\n\nNot: Proxy adresini (varsayılan: ${DEFAULT_PROXY}) Ayarlar'dan kontrol edin.`;
+        }
       }
     }
 
