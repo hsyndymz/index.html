@@ -593,6 +593,7 @@
 
     /* YouTube Müzik Çalar */
     .yt-card { flex: 1; min-height: 205px; gap: 6px; }
+    .yt-card .card-title { white-space: nowrap; gap: 4px; }
     .yt-badge {
       font-size: 0.7rem;
       padding: 2px 7px;
@@ -2201,14 +2202,19 @@
         if (Array.isArray(parsed) && parsed.length > 0) {
           let migrated = false;
           const clean = parsed
-            .filter(p => p && typeof p.id === 'string' && typeof p.title === 'string' && (p.type === 'playlist' || p.type === 'video') && typeof p.value === 'string')
+            .filter(p => p && typeof p.id === 'string' && typeof p.title === 'string' && (p.type === 'playlist' || p.type === 'video' || p.type === 'videolist') && typeof p.value === 'string')
             .map(p => {
               if (p.value === 'jfKfPfyJRdk') {
                 migrated = true;
                 return { ...p, title: 'Lofi Rahatlatıcı Mix (1 Saat)', value: 'lTRiuFIWV54' };
               }
-              return { id: p.id, title: p.title, type: p.type, value: p.value };
-            });
+              const item = { id: p.id, title: p.title, type: p.type, value: p.value };
+              if (p.type === 'videolist' && Array.isArray(p.videoIds)) {
+                item.videoIds = p.videoIds.filter(v => typeof v === 'string' && /^[A-Za-z0-9_-]{11}$/.test(v));
+              }
+              return item;
+            })
+            .filter(p => p.type !== 'videolist' || (Array.isArray(p.videoIds) && p.videoIds.length > 0));
           if (clean.length > 0) {
             if (migrated) {
               localStorage.setItem('ev_yt_playlists', JSON.stringify(clean));
@@ -2249,7 +2255,7 @@
       const input = String(raw || '').trim();
       if (!input) return null;
 
-      if (/^(PL|OLAK5uy_|RDCLAK5uy_|UU)[A-Za-z0-9_-]{8,}$/.test(input)) {
+      if (/^(PL|OLAK5uy_|RDCLAK5uy_|LRYR|UU)[A-Za-z0-9_-]{8,}$/.test(input)) {
         return { type: 'playlist', value: input };
       }
       if (/^[A-Za-z0-9_-]{11}$/.test(input)) {
@@ -2345,12 +2351,47 @@
       }
     }
 
-    function loadActiveYtIntoPlayer(autoplay = false) {
+    async function resolveYtPlaylistIds(listId) {
+      try {
+        const proxyBase = normalizeProxyUrl(aiConfig.proxy);
+        const res = await fetch(`${proxyBase}/yt/playlist?list=${encodeURIComponent(listId)}`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const ids = Array.isArray(data.videoIds)
+          ? data.videoIds.filter(v => typeof v === 'string' && /^[A-Za-z0-9_-]{11}$/.test(v))
+          : [];
+        if (ids.length === 0) return null;
+        return { title: String(data.title || '').trim(), videoIds: ids };
+      } catch {
+        return null;
+      }
+    }
+
+    async function loadActiveYtIntoPlayer(autoplay = false) {
       if (!ytReady || !ytPlayer) return;
       const item = getActiveYtItem();
       if (!item) return;
       try {
-        if (item.type === 'playlist') {
+        if (item.type === 'videolist' && Array.isArray(item.videoIds) && item.videoIds.length > 0) {
+          if (autoplay) ytPlayer.loadPlaylist(item.videoIds);
+          else ytPlayer.cuePlaylist(item.videoIds);
+        } else if (item.type === 'playlist') {
+          if (/^(LRYR|OLAK5uy_|RDCLAK5uy_)/.test(item.value)) {
+            setYtBadge('Yükleniyor...');
+            const resolved = await resolveYtPlaylistIds(item.value);
+            if (resolved && resolved.videoIds.length > 0) {
+              item.type = 'videolist';
+              item.videoIds = resolved.videoIds;
+              if (!item.title || item.title === 'Yeni Müzik Listem') {
+                item.title = resolved.title || item.title;
+              }
+              saveYtPlaylists();
+              renderYtPlaylists();
+              if (autoplay) ytPlayer.loadPlaylist(item.videoIds);
+              else ytPlayer.cuePlaylist(item.videoIds);
+              return;
+            }
+          }
           if (autoplay) ytPlayer.loadPlaylist({ list: item.value, listType: 'playlist' });
           else ytPlayer.cuePlaylist({ list: item.value, listType: 'playlist' });
         } else {
@@ -2377,7 +2418,7 @@
     function ytPrev() {
       if (!ytReady || !ytPlayer) return;
       const item = getActiveYtItem();
-      if (item?.type === 'playlist' && typeof ytPlayer.previousVideo === 'function') {
+      if ((item?.type === 'playlist' || item?.type === 'videolist') && typeof ytPlayer.previousVideo === 'function') {
         try { ytPlayer.previousVideo(); } catch {}
       } else if (ytPlaylists.length > 1) {
         const idx = ytPlaylists.findIndex(p => p.id === ytActiveId);
@@ -2389,7 +2430,7 @@
     function ytNext() {
       if (!ytReady || !ytPlayer) return;
       const item = getActiveYtItem();
-      if (item?.type === 'playlist' && typeof ytPlayer.nextVideo === 'function') {
+      if ((item?.type === 'playlist' || item?.type === 'videolist') && typeof ytPlayer.nextVideo === 'function') {
         try { ytPlayer.nextVideo(); } catch {}
       } else if (ytPlaylists.length > 1) {
         const idx = ytPlaylists.findIndex(p => p.id === ytActiveId);
@@ -2442,25 +2483,52 @@
       if (msg) msg.style.display = 'none';
     }
 
-    function ytAddPlaylist() {
+    async function ytAddPlaylist() {
       const titleEl = document.getElementById('yt-new-title');
       const urlEl = document.getElementById('yt-new-url');
       const msgEl = document.getElementById('yt-msg');
       const parsed = parseYouTubeLink(urlEl.value);
 
       if (!parsed) {
+        msgEl.style.color = 'var(--red)';
         msgEl.textContent = 'Geçerli bir YouTube / YouTube Music linki girin.';
         msgEl.style.display = 'block';
         return;
       }
 
-      const title = titleEl.value.trim() || (parsed.type === 'playlist' ? 'Yeni Müzik Listem' : 'Yeni Parça');
       const id = `yt-${Date.now()}`;
-      ytPlaylists.unshift({ id, title, type: parsed.type, value: parsed.value });
+      let entry = null;
+
+      if (parsed.type === 'playlist') {
+        msgEl.style.color = 'var(--muted)';
+        msgEl.textContent = 'Liste çözülüyor...';
+        msgEl.style.display = 'block';
+        setYtBadge('Yükleniyor...');
+
+        const resolved = await resolveYtPlaylistIds(parsed.value);
+        if (resolved && resolved.videoIds.length > 0) {
+          const title = titleEl.value.trim() || resolved.title || 'Yeni Müzik Listem';
+          entry = { id, title, type: 'videolist', value: parsed.value, videoIds: resolved.videoIds };
+        } else if (parsed.value.startsWith('PL')) {
+          const title = titleEl.value.trim() || 'Yeni Müzik Listem';
+          entry = { id, title, type: 'playlist', value: parsed.value };
+        } else {
+          msgEl.style.color = 'var(--red)';
+          msgEl.textContent = 'Bu liste gizli veya alınamadı. YouTube Music\'te listenin "Liste dışı" veya "Herkese açık" olduğundan emin olun.';
+          msgEl.style.display = 'block';
+          refreshYtStatusUi();
+          return;
+        }
+      } else {
+        const title = titleEl.value.trim() || 'Yeni Parça';
+        entry = { id, title, type: parsed.type, value: parsed.value };
+      }
+
+      ytPlaylists.unshift(entry);
       ytActiveId = id;
       saveYtPlaylists();
       renderYtPlaylists();
-      loadActiveYtIntoPlayer(true);
+      await loadActiveYtIntoPlayer(true);
 
       titleEl.value = '';
       urlEl.value = '';
@@ -2529,11 +2597,23 @@
               }
             }
           },
-          onError: (event) => {
+          onError: async (event) => {
             const code = event?.data;
+            const active = getActiveYtItem();
+            if (active?.type === 'playlist' && !active._resolveTried && (code === 2 || code === 100 || code === 150)) {
+              active._resolveTried = true;
+              const resolved = await resolveYtPlaylistIds(active.value);
+              if (resolved && resolved.videoIds.length > 0) {
+                active.type = 'videolist';
+                active.videoIds = resolved.videoIds;
+                saveYtPlaylists();
+                loadActiveYtIntoPlayer(true);
+                return;
+              }
+            }
             if (code === 101 || code === 150) {
               setYtBadge('Gömme kısıtlı', 'held');
-              if (getActiveYtItem()?.type === 'playlist') {
+              if (active?.type === 'playlist' || active?.type === 'videolist') {
                 setTimeout(() => { try { ytPlayer.nextVideo(); } catch {} }, 700);
               }
             } else if (code === 100 || code === 2) {
