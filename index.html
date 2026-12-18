@@ -96,6 +96,7 @@
       gap: 12px;
       min-height: 0;
     }
+    .col-left { overflow-y: auto; padding-right: 2px; }
 
     .card {
       background: var(--card);
@@ -154,12 +155,12 @@
 
     /* Çay Sayacı */
     .tea-display {
-      font-size: 2.5rem;
+      font-size: 2rem;
       font-weight: 700;
       text-align: center;
       font-variant-numeric: tabular-nums;
       color: var(--amber);
-      margin: 4px 0 10px;
+      margin: 2px 0 8px;
     }
     .btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
     button {
@@ -588,6 +589,59 @@
     .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
     .checkbox-row input { accent-color: var(--accent); }
 
+    /* YouTube Müzik Çalar */
+    .yt-card { flex: 1; min-height: 230px; gap: 7px; }
+    .yt-badge {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--soft-surface);
+      border: 1px solid #ead0d8;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .yt-badge.playing { background: #e8f4ec; border-color: #bfe0ca; color: var(--green); }
+    .yt-badge.held { background: var(--pink-soft); border-color: #e4b5c4; color: var(--accent-dark); }
+    .yt-player-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 128px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #e7cbd4;
+      background: #2d1c22;
+      flex-shrink: 0;
+    }
+    .yt-player-wrap iframe, #yt-player { width: 100%; height: 100%; border: 0; display: block; }
+    .yt-controls { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+    .yt-controls button { padding: 5px 8px; font-size: 0.82rem; border-radius: 8px; }
+    .yt-vol { flex: 1; min-width: 50px; accent-color: var(--accent); cursor: pointer; }
+    .yt-playlist-row { display: flex; gap: 5px; align-items: center; }
+    .yt-playlist-row select { flex: 1; min-width: 0; padding: 5px 8px; font-size: 0.8rem; border-radius: 8px; }
+    .yt-add-box {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      padding: 7px;
+      border-radius: 10px;
+      background: var(--soft-surface);
+      border: 1px solid #ead0d8;
+    }
+    .yt-add-box.open { display: flex; }
+    .yt-add-box input { padding: 6px 8px; font-size: 0.8rem; }
+    .yt-opt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+    .yt-opt-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+    .yt-opt-row input[type="checkbox"] { accent-color: var(--accent); }
+    .yt-msg { font-size: 0.74rem; color: var(--red); display: none; }
+
     @media (max-width: 1180px) {
       body { height: auto; overflow-y: auto; }
       main { grid-template-columns: 1fr; }
@@ -616,9 +670,9 @@
   </header>
 
   <main>
-    <!-- SÜTUN 1: Ezan & Çay -->
-    <div class="col">
-      <section class="card">
+    <!-- SÜTUN 1: Ezan, Çay & YouTube Müzik -->
+    <div class="col col-left">
+      <section class="card" style="flex-shrink: 0;">
         <div class="card-title">
           <span>Diyarbakır Ezan Vakitleri</span>
           <div class="title-actions">
@@ -636,7 +690,7 @@
         <div class="prayer-grid" id="prayer-grid"></div>
       </section>
 
-      <section class="card" style="flex: 1; justify-content: space-between;">
+      <section class="card" style="flex-shrink: 0;">
         <div class="card-title">
           <span>Çay Demleme Sayacı</span>
           <span style="color: var(--amber);">☕</span>
@@ -650,6 +704,42 @@
         <div class="btn-row">
           <button class="amber" id="tea-start-btn" onclick="toggleTeaTimer()">Başlat</button>
           <button class="danger" onclick="resetTeaTimer()">Sıfırla</button>
+        </div>
+      </section>
+
+      <section class="card yt-card">
+        <div class="card-title" style="margin-bottom: 6px;">
+          <span>YouTube Müzik</span>
+          <div class="title-actions">
+            <span class="yt-badge" id="yt-auto-badge">Hazır</span>
+            <button class="icon-btn" onclick="toggleYtAddBox()" title="YouTube Music listesi veya şarkı linki ekle">+ Liste</button>
+          </div>
+        </div>
+        <div class="yt-player-wrap">
+          <div id="yt-player"></div>
+        </div>
+        <div class="yt-controls">
+          <button onclick="ytPrev()" title="Önceki parça">⏮</button>
+          <button class="primary" id="yt-play-btn" onclick="ytPlayPause()" title="Oynat / Duraklat">▶</button>
+          <button onclick="ytNext()" title="Sonraki parça">⏭</button>
+          <button id="yt-mute-btn" onclick="ytToggleMute()" title="Sesi kapat / aç">🔊</button>
+          <input type="range" id="yt-vol" class="yt-vol" min="0" max="100" value="70" oninput="ytSetVolume(this.value)" aria-label="Ses düzeyi" />
+        </div>
+        <div class="yt-playlist-row">
+          <select id="yt-playlist-select" onchange="ytSelectPlaylist(this.value)" aria-label="Kayıtlı müzik listeleri"></select>
+          <button class="icon-btn" onclick="ytDeleteActivePlaylist()" title="Seçili listeyi sil">✕</button>
+        </div>
+        <div class="yt-add-box" id="yt-add-box">
+          <input type="text" id="yt-new-title" placeholder="Liste adı (ör. Favorilerim)" />
+          <input type="text" id="yt-new-url" placeholder="music.youtube.com/playlist?list=... veya video linki" />
+          <div class="btn-row" style="justify-content: flex-end;">
+            <button class="mini-btn" onclick="toggleYtAddBox()">İptal</button>
+            <button class="mini-btn primary" onclick="ytAddPlaylist()">Ekle ve Çal</button>
+          </div>
+          <div class="yt-msg" id="yt-msg"></div>
+        </div>
+        <div class="yt-opt-row">
+          <label><input type="checkbox" id="yt-autoresume" onchange="ytToggleAutoResume(this.checked)" /> Ezan / Asistan bitince devam et</label>
         </div>
       </section>
     </div>
@@ -1034,10 +1124,18 @@
       document.getElementById('prayer-toast').classList.remove('show');
     }
 
-    function triggerPrayerNotification(prayerName) {
+    function triggerPrayerNotification(prayerName, isTest = false) {
       const message = prayerName === 'Güneş'
         ? 'Diyarbakır için Güneş doğuş vakti girdi.'
         : `Diyarbakır için ${prayerName} ezanı vakti girdi.`;
+
+      holdMusic('prayer', '🕌 Ezan için duraklatıldı');
+      clearTimeout(prayerHoldReleaseTimer);
+      if (!isTest && prayerName !== 'Güneş') {
+        prayerHoldReleaseTimer = setTimeout(() => releaseMusic('prayer'), 3 * 60 * 1000);
+      } else {
+        prayerHoldReleaseTimer = setTimeout(() => releaseMusic('prayer'), 1500);
+      }
 
       showPrayerToast(message);
       playPrayerChime();
@@ -1046,7 +1144,7 @@
 
     function testPrayerNotification() {
       unlockAudio();
-      triggerPrayerNotification('Akşam');
+      triggerPrayerNotification('Akşam', true);
     }
 
     async function fetchPrayerTimes() {
@@ -1873,11 +1971,15 @@
       const utter = new SpeechSynthesisUtterance(clean);
       utter.lang = 'tr-TR';
       utter.rate = 1.02;
+      holdMusic('tts', '🔊 Asistan konuşuyor');
+      utter.onend = () => releaseMusic('tts');
+      utter.onerror = () => releaseMusic('tts');
       window.speechSynthesis.speak(utter);
     }
 
     function stopSpeaking() {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      releaseMusic('tts');
     }
 
     // Sesli Dinleme (STT - Tek Tuşla)
@@ -1893,12 +1995,14 @@
 
       recognition.onstart = () => {
         isListening = true;
+        holdMusic('voice', '🎙️ Dinleniyor');
         document.getElementById('mic-btn').classList.add('listening');
         document.getElementById('ai-input').placeholder = 'Dinliyorum...';
       };
 
       recognition.onend = () => {
         isListening = false;
+        releaseMusic('voice');
         document.getElementById('mic-btn').classList.remove('listening');
         document.getElementById('ai-input').placeholder = 'Yaz veya mikrofona bas...';
       };
@@ -1910,6 +2014,7 @@
       };
 
       recognition.onerror = (e) => {
+        releaseMusic('voice');
         appendMessage(`Mikrofon hatası: ${e.error}. (iPad'de mikrofon için HTTPS gerekir.)`, 'bot');
       };
     }
@@ -1950,6 +2055,30 @@
 
     function tryLocalCommand(text) {
       const lower = text.toLocaleLowerCase('tr-TR');
+      if (lower.includes('müziği durdur') || lower.includes('müziği kapat') || lower.includes('müzik dur')) {
+        musicPauseReasons.clear();
+        musicWasPlayingBeforeHold = false;
+        if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
+          try { ytPlayer.pauseVideo(); } catch {}
+        }
+        return 'Müzik duraklatıldı.';
+      }
+      if (lower.includes('müziği aç') || lower.includes('müziği başlat') || lower.includes('müzik çal')) {
+        musicPauseReasons.clear();
+        musicWasPlayingBeforeHold = false;
+        if (ytReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {
+          try { ytPlayer.playVideo(); } catch {}
+        }
+        return 'Müzik başlatıldı.';
+      }
+      if (lower.includes('sonraki şarkı') || lower.includes('sıradaki şarkı')) {
+        ytNext();
+        return 'Sonraki şarkıya geçildi.';
+      }
+      if (lower.includes('önceki şarkı')) {
+        ytPrev();
+        return 'Önceki şarkıya geçildi.';
+      }
       if (lower.includes('bütçe') || lower.includes('kalan para') || lower.includes('gelir gider')) {
         return getBudgetSummaryText();
       }
@@ -2041,6 +2170,363 @@
     document.getElementById('ai-input').addEventListener('keypress', e => {
       if (e.key === 'Enter') sendAiMessage(false);
     });
+
+    // ==========================================
+    // 7. YOUTUBE MÜZİK ÇALAR & OTOMATİK SUSMA
+    // ==========================================
+    const DEFAULT_YT_PLAYLISTS = [
+      { id: 'default-lofi', title: 'Lofi Rahatlatıcı Yayın (Örnek)', type: 'video', value: 'jfKfPfyJRdk' }
+    ];
+
+    let ytPlaylists = loadYtPlaylists();
+    let ytActiveId = localStorage.getItem('ev_yt_active') || ytPlaylists[0]?.id || '';
+    let ytAutoResume = localStorage.getItem('ev_yt_autoresume') !== 'false';
+    let ytVolume = Math.min(100, Math.max(0, Number(localStorage.getItem('ev_yt_volume') ?? 70) || 70));
+    let ytPlayer = null;
+    let ytReady = false;
+    let ytMuted = false;
+
+    const musicPauseReasons = new Set();
+    let musicWasPlayingBeforeHold = false;
+    let prayerHoldReleaseTimer = null;
+
+    function loadYtPlaylists() {
+      try {
+        const raw = localStorage.getItem('ev_yt_playlists');
+        if (!raw) return DEFAULT_YT_PLAYLISTS.map(item => ({ ...item }));
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const clean = parsed
+            .filter(p => p && typeof p.id === 'string' && typeof p.title === 'string' && (p.type === 'playlist' || p.type === 'video') && typeof p.value === 'string')
+            .map(p => ({ id: p.id, title: p.title, type: p.type, value: p.value }));
+          if (clean.length > 0) return clean;
+        }
+      } catch {}
+      return DEFAULT_YT_PLAYLISTS.map(item => ({ ...item }));
+    }
+
+    function saveYtPlaylists() {
+      localStorage.setItem('ev_yt_playlists', JSON.stringify(ytPlaylists));
+      localStorage.setItem('ev_yt_active', ytActiveId);
+    }
+
+    function getActiveYtItem() {
+      return ytPlaylists.find(p => p.id === ytActiveId) || ytPlaylists[0] || DEFAULT_YT_PLAYLISTS[0];
+    }
+
+    function renderYtPlaylists() {
+      const sel = document.getElementById('yt-playlist-select');
+      if (!sel) return;
+      sel.innerHTML = '';
+      ytPlaylists.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.title;
+        sel.appendChild(opt);
+      });
+      if (!ytPlaylists.some(p => p.id === ytActiveId) && ytPlaylists[0]) {
+        ytActiveId = ytPlaylists[0].id;
+      }
+      sel.value = ytActiveId;
+    }
+
+    function parseYouTubeLink(raw) {
+      const input = String(raw || '').trim();
+      if (!input) return null;
+
+      if (/^(PL|OLAK5uy_|RDCLAK5uy_|UU)[A-Za-z0-9_-]{8,}$/.test(input)) {
+        return { type: 'playlist', value: input };
+      }
+      if (/^[A-Za-z0-9_-]{11}$/.test(input)) {
+        return { type: 'video', value: input };
+      }
+
+      try {
+        const normalized = /^https?:\/\//i.test(input) ? input : `https://${input}`;
+        const u = new URL(normalized);
+        const listId = u.searchParams.get('list');
+        if (listId && /^[A-Za-z0-9_-]{10,}$/.test(listId)) {
+          return { type: 'playlist', value: listId };
+        }
+        const vId = u.searchParams.get('v');
+        if (vId && /^[A-Za-z0-9_-]{11}$/.test(vId)) {
+          return { type: 'video', value: vId };
+        }
+        if (u.hostname.toLowerCase().includes('youtu.be')) {
+          const shortId = u.pathname.split('/').filter(Boolean)[0];
+          if (shortId && /^[A-Za-z0-9_-]{11}$/.test(shortId)) {
+            return { type: 'video', value: shortId };
+          }
+        }
+        const pathMatch = u.pathname.match(/\/(?:shorts|live|embed)\/([A-Za-z0-9_-]{11})/);
+        if (pathMatch) {
+          return { type: 'video', value: pathMatch[1] };
+        }
+      } catch {}
+      return null;
+    }
+
+    function setYtBadge(text, mode = '') {
+      const badge = document.getElementById('yt-auto-badge');
+      if (!badge) return;
+      badge.textContent = text;
+      badge.classList.remove('playing', 'held');
+      if (mode) badge.classList.add(mode);
+    }
+
+    function isYtCurrentlyPlaying() {
+      if (!ytReady || !ytPlayer || typeof ytPlayer.getPlayerState !== 'function') return false;
+      try {
+        const state = ytPlayer.getPlayerState();
+        return state === 1 || state === 3;
+      } catch {
+        return false;
+      }
+    }
+
+    function holdMusic(reason, label) {
+      if (musicPauseReasons.size === 0) {
+        musicWasPlayingBeforeHold = isYtCurrentlyPlaying();
+      }
+      musicPauseReasons.add(reason);
+      if (isYtCurrentlyPlaying()) {
+        try { ytPlayer.pauseVideo(); } catch {}
+      }
+      if (musicWasPlayingBeforeHold) {
+        setYtBadge(label || 'Otomatik duraklatıldı', 'held');
+      }
+    }
+
+    function releaseMusic(reason) {
+      musicPauseReasons.delete(reason);
+      if (musicPauseReasons.size > 0) return;
+
+      if (musicWasPlayingBeforeHold && ytAutoResume && ytReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {
+        musicWasPlayingBeforeHold = false;
+        try { ytPlayer.playVideo(); } catch {}
+      } else {
+        musicWasPlayingBeforeHold = false;
+        refreshYtStatusUi();
+      }
+    }
+
+    function refreshYtStatusUi() {
+      const playBtn = document.getElementById('yt-play-btn');
+      if (!ytReady || !ytPlayer || typeof ytPlayer.getPlayerState !== 'function') {
+        if (playBtn) playBtn.textContent = '▶';
+        setYtBadge('Hazır');
+        return;
+      }
+      let state = -1;
+      try { state = ytPlayer.getPlayerState(); } catch {}
+      if (state === 1 || state === 3) {
+        if (playBtn) playBtn.textContent = '⏸';
+        setYtBadge('Çalıyor', 'playing');
+      } else {
+        if (playBtn) playBtn.textContent = '▶';
+        if (musicPauseReasons.size === 0) {
+          setYtBadge(state === 2 ? 'Duraklatıldı' : 'Hazır');
+        }
+      }
+    }
+
+    function loadActiveYtIntoPlayer(autoplay = false) {
+      if (!ytReady || !ytPlayer) return;
+      const item = getActiveYtItem();
+      if (!item) return;
+      try {
+        if (item.type === 'playlist') {
+          if (autoplay) ytPlayer.loadPlaylist({ list: item.value, listType: 'playlist' });
+          else ytPlayer.cuePlaylist({ list: item.value, listType: 'playlist' });
+        } else {
+          if (autoplay) ytPlayer.loadVideoById(item.value);
+          else ytPlayer.cueVideoById(item.value);
+        }
+      } catch {}
+    }
+
+    function ytPlayPause() {
+      unlockAudio();
+      if (!ytReady || !ytPlayer) return;
+      if (isYtCurrentlyPlaying()) {
+        musicPauseReasons.clear();
+        musicWasPlayingBeforeHold = false;
+        try { ytPlayer.pauseVideo(); } catch {}
+      } else {
+        musicPauseReasons.clear();
+        musicWasPlayingBeforeHold = false;
+        try { ytPlayer.playVideo(); } catch {}
+      }
+    }
+
+    function ytPrev() {
+      if (!ytReady || !ytPlayer) return;
+      const item = getActiveYtItem();
+      if (item?.type === 'playlist' && typeof ytPlayer.previousVideo === 'function') {
+        try { ytPlayer.previousVideo(); } catch {}
+      } else if (ytPlaylists.length > 1) {
+        const idx = ytPlaylists.findIndex(p => p.id === ytActiveId);
+        const prevIdx = (idx - 1 + ytPlaylists.length) % ytPlaylists.length;
+        ytSelectPlaylist(ytPlaylists[prevIdx].id, true);
+      }
+    }
+
+    function ytNext() {
+      if (!ytReady || !ytPlayer) return;
+      const item = getActiveYtItem();
+      if (item?.type === 'playlist' && typeof ytPlayer.nextVideo === 'function') {
+        try { ytPlayer.nextVideo(); } catch {}
+      } else if (ytPlaylists.length > 1) {
+        const idx = ytPlaylists.findIndex(p => p.id === ytActiveId);
+        const nextIdx = (idx + 1) % ytPlaylists.length;
+        ytSelectPlaylist(ytPlaylists[nextIdx].id, true);
+      }
+    }
+
+    function ytSetVolume(val) {
+      ytVolume = Math.min(100, Math.max(0, Number(val) || 0));
+      localStorage.setItem('ev_yt_volume', String(ytVolume));
+      if (ytReady && ytPlayer && typeof ytPlayer.setVolume === 'function') {
+        try {
+          ytPlayer.setVolume(ytVolume);
+          if (ytVolume > 0 && ytMuted) {
+            ytMuted = false;
+            ytPlayer.unMute();
+            document.getElementById('yt-mute-btn').textContent = '🔊';
+          }
+        } catch {}
+      }
+    }
+
+    function ytToggleMute() {
+      if (!ytReady || !ytPlayer) return;
+      try {
+        if (ytMuted) {
+          ytPlayer.unMute();
+          ytMuted = false;
+          document.getElementById('yt-mute-btn').textContent = '🔊';
+        } else {
+          ytPlayer.mute();
+          ytMuted = true;
+          document.getElementById('yt-mute-btn').textContent = '🔇';
+        }
+      } catch {}
+    }
+
+    function ytSelectPlaylist(id, autoplay = false) {
+      ytActiveId = id;
+      saveYtPlaylists();
+      renderYtPlaylists();
+      loadActiveYtIntoPlayer(autoplay);
+    }
+
+    function toggleYtAddBox() {
+      const box = document.getElementById('yt-add-box');
+      const msg = document.getElementById('yt-msg');
+      box.classList.toggle('open');
+      if (msg) msg.style.display = 'none';
+    }
+
+    function ytAddPlaylist() {
+      const titleEl = document.getElementById('yt-new-title');
+      const urlEl = document.getElementById('yt-new-url');
+      const msgEl = document.getElementById('yt-msg');
+      const parsed = parseYouTubeLink(urlEl.value);
+
+      if (!parsed) {
+        msgEl.textContent = 'Geçerli bir YouTube / YouTube Music linki girin.';
+        msgEl.style.display = 'block';
+        return;
+      }
+
+      const title = titleEl.value.trim() || (parsed.type === 'playlist' ? 'Yeni Müzik Listem' : 'Yeni Parça');
+      const id = `yt-${Date.now()}`;
+      ytPlaylists.unshift({ id, title, type: parsed.type, value: parsed.value });
+      ytActiveId = id;
+      saveYtPlaylists();
+      renderYtPlaylists();
+      loadActiveYtIntoPlayer(true);
+
+      titleEl.value = '';
+      urlEl.value = '';
+      msgEl.style.display = 'none';
+      document.getElementById('yt-add-box').classList.remove('open');
+    }
+
+    function ytDeleteActivePlaylist() {
+      if (ytPlaylists.length <= 1) {
+        alert('En az bir kayıtlı liste/parça bulunmalıdır.');
+        return;
+      }
+      const active = getActiveYtItem();
+      if (!confirm(`"${active.title}" silinsin mi?`)) return;
+      ytPlaylists = ytPlaylists.filter(p => p.id !== ytActiveId);
+      ytActiveId = ytPlaylists[0]?.id || '';
+      saveYtPlaylists();
+      renderYtPlaylists();
+      loadActiveYtIntoPlayer(false);
+    }
+
+    function ytToggleAutoResume(checked) {
+      ytAutoResume = Boolean(checked);
+      localStorage.setItem('ev_yt_autoresume', String(ytAutoResume));
+    }
+
+    function initYtUi() {
+      renderYtPlaylists();
+      const volInput = document.getElementById('yt-vol');
+      if (volInput) volInput.value = String(ytVolume);
+      const resumeCb = document.getElementById('yt-autoresume');
+      if (resumeCb) resumeCb.checked = ytAutoResume;
+    }
+    initYtUi();
+
+    window.onYouTubeIframeAPIReady = function () {
+      const playerVars = {
+        playsinline: 1,
+        rel: 0,
+        modestbranding: 1
+      };
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        playerVars.origin = window.location.origin;
+      }
+      ytPlayer = new YT.Player('yt-player', {
+        height: '100%',
+        width: '100%',
+        playerVars,
+        events: {
+          onReady: () => {
+            ytReady = true;
+            try { ytPlayer.setVolume(ytVolume); } catch {}
+            loadActiveYtIntoPlayer(false);
+            refreshYtStatusUi();
+          },
+          onStateChange: (event) => {
+            if (event.data === 1) {
+              musicPauseReasons.clear();
+              musicWasPlayingBeforeHold = false;
+              document.getElementById('yt-play-btn').textContent = '⏸';
+              setYtBadge('Çalıyor', 'playing');
+            } else if (event.data === 2 || event.data === 0) {
+              document.getElementById('yt-play-btn').textContent = '▶';
+              if (musicPauseReasons.size === 0) {
+                setYtBadge(event.data === 2 ? 'Duraklatıldı' : 'Hazır');
+              }
+            }
+          },
+          onError: () => {
+            setYtBadge('Oynatılamadı', 'held');
+          }
+        }
+      });
+    };
+
+    (function loadYouTubeIframeApi() {
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.async = true;
+      document.head.appendChild(tag);
+    })();
   </script>
 </body>
 </html>
