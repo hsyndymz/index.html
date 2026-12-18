@@ -96,7 +96,9 @@
       gap: 12px;
       min-height: 0;
     }
-    .col-left { overflow-y: auto; padding-right: 2px; }
+    .col-left { gap: 8px; overflow-y: auto; padding-right: 2px; }
+    .col-left .card { padding: 10px 12px; }
+    .col-left .card-title { margin-bottom: 6px; }
 
     .card {
       background: var(--card);
@@ -128,11 +130,11 @@
       background: var(--pink-soft);
       border: 1px solid #e7bcc9;
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 7px 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
+      margin-bottom: 7px;
     }
     .prayer-next strong { color: var(--accent-dark); font-size: 1.05rem; }
     #prayer-countdown { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
@@ -140,12 +142,12 @@
     .prayer-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
+      gap: 5px;
     }
     .prayer-item {
       background: var(--soft-surface);
       border-radius: 10px;
-      padding: 7px;
+      padding: 5px;
       text-align: center;
       border: 1px solid #f1dce3;
     }
@@ -155,12 +157,12 @@
 
     /* Çay Sayacı */
     .tea-display {
-      font-size: 2rem;
+      font-size: 1.7rem;
       font-weight: 700;
       text-align: center;
       font-variant-numeric: tabular-nums;
       color: var(--amber);
-      margin: 2px 0 8px;
+      margin: 0 0 6px;
     }
     .btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
     button {
@@ -590,7 +592,7 @@
     .checkbox-row input { accent-color: var(--accent); }
 
     /* YouTube Müzik Çalar */
-    .yt-card { flex: 1; min-height: 230px; gap: 7px; }
+    .yt-card { flex: 1; min-height: 205px; gap: 6px; }
     .yt-badge {
       font-size: 0.7rem;
       padding: 2px 7px;
@@ -606,7 +608,7 @@
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      max-height: 128px;
+      max-height: 108px;
       border-radius: 10px;
       overflow: hidden;
       border: 1px solid #e7cbd4;
@@ -2175,7 +2177,8 @@
     // 7. YOUTUBE MÜZİK ÇALAR & OTOMATİK SUSMA
     // ==========================================
     const DEFAULT_YT_PLAYLISTS = [
-      { id: 'default-lofi', title: 'Lofi Rahatlatıcı Yayın (Örnek)', type: 'video', value: 'jfKfPfyJRdk' }
+      { id: 'default-lofi', title: 'Lofi Rahatlatıcı Mix (1 Saat)', type: 'video', value: 'lTRiuFIWV54' },
+      { id: 'default-ambient', title: 'Sakin Enstrümantal Müzik (3 Saat)', type: 'video', value: '2OEL4P1Rz04' }
     ];
 
     let ytPlaylists = loadYtPlaylists();
@@ -2196,10 +2199,22 @@
         if (!raw) return DEFAULT_YT_PLAYLISTS.map(item => ({ ...item }));
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          let migrated = false;
           const clean = parsed
             .filter(p => p && typeof p.id === 'string' && typeof p.title === 'string' && (p.type === 'playlist' || p.type === 'video') && typeof p.value === 'string')
-            .map(p => ({ id: p.id, title: p.title, type: p.type, value: p.value }));
-          if (clean.length > 0) return clean;
+            .map(p => {
+              if (p.value === 'jfKfPfyJRdk') {
+                migrated = true;
+                return { ...p, title: 'Lofi Rahatlatıcı Mix (1 Saat)', value: 'lTRiuFIWV54' };
+              }
+              return { id: p.id, title: p.title, type: p.type, value: p.value };
+            });
+          if (clean.length > 0) {
+            if (migrated) {
+              localStorage.setItem('ev_yt_playlists', JSON.stringify(clean));
+            }
+            return clean;
+          }
         }
       } catch {}
       return DEFAULT_YT_PLAYLISTS.map(item => ({ ...item }));
@@ -2514,8 +2529,18 @@
               }
             }
           },
-          onError: () => {
-            setYtBadge('Oynatılamadı', 'held');
+          onError: (event) => {
+            const code = event?.data;
+            if (code === 101 || code === 150) {
+              setYtBadge('Gömme kısıtlı', 'held');
+              if (getActiveYtItem()?.type === 'playlist') {
+                setTimeout(() => { try { ytPlayer.nextVideo(); } catch {} }, 700);
+              }
+            } else if (code === 100 || code === 2) {
+              setYtBadge('Video bulunamadı', 'held');
+            } else {
+              setYtBadge('Oynatılamadı', 'held');
+            }
           }
         }
       });
